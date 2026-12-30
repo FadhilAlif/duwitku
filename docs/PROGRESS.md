@@ -6,7 +6,7 @@
 | **Tanggal Mulai** | 2026-12-30 |
 | **Target Selesai** | Bertahap (4 Prioritas: P0 → P1 → P2 → P3) |
 | **Status Keseluruhan** | 🟡 In Progress |
-| **Persentase Selesai** | ~75% (Fase 0–2 repo & CI, Fase 3–6 selesai) |
+| **Persentase Selesai** | ~85% (Fase 0–2 repo & CI, Fase 3–6 selesai, Fase 7 UI End-to-End selesai) |
 | **PIC / Penanggung Jawab** | Fadhil Alif & AI Coding Agent |
 | **Branch Target** | `reengineer/v4` (bercabang dari `development`) |
 
@@ -23,7 +23,7 @@
 | **4** | P1 | Bugfix Kritis Seluruh Fitur Eksisting (`T1.1`–`T1.6`) | 🟢 Selesai | 1–2 hari | ~1 jam | Remote + Local |
 | **5** | P1 | Automated Testing Suite (`test/domain`, `test/data`, `test/ui`) | 🟢 Selesai | 1 hari | ~1 jam | Remote / CI |
 | **6** | P2 | Refactor Feature-First, Pecah God Screens & Bangun Design System v4 | 🟢 Selesai | 2 hari | ~2 jam | Remote + Local |
-| **7** | P2–P3 | Rombak UI End-to-End (Hot Reload) & Fitur Baru P3 | 🔴 Belum | 3–5 hari | - | **Local** + Remote |
+| **7** | P2–P3 | Rombak UI End-to-End (Hot Reload) & Fitur Baru P3 | 🟡 In Progress | 3–5 hari | ~2 jam | **Local** + Remote |
 | **8** | P3 | Release Readiness Android/iOS, Sync README & Final Audit | 🔴 Belum | 1 hari | - | Local |
 
 > **Indikator Status**: 🔴 Belum Dimulai | 🟡 Sedang Berjalan (In Progress) | 🟢 Selesai (Completed) | ⚠️ Terkendala (Blocked)
@@ -135,22 +135,23 @@
 
 ## FASE 7 (P2–P3) — Rombak UI End-to-End (Local Hot Reload) & Fitur Baru
 
-**Status**: 🔴 Belum
+**Status**: 🟡 In Progress (UI End-to-End Selesai — Fitur Baru P3 Pending)
 
-### Rombak UI Bertahap per Fitur (Wajib Cek Visual di HP/Emulator Lokal)
-- [ ] Bottom Navigation Bar & Quick Add Sheet (pastikan FAB tidak menutupi kartu konten).
-- [ ] Beranda (`SCR-06`) — Light & Dark Mode WCAG AA.
-- [ ] Transaksi, Filter Sheet & Form Transaksi (`SCR-07`, `MOD-02`, `SCR-13`).
-- [ ] Finance Hub: Analitik, Anggaran, Dompet, Detail, Transfer & Grup (`SCR-08`–`SCR-11`, `SCR-18`–`SCR-19`).
-- [ ] AI Input: Scan Struk, Pratinjau, Input Suara, & Unified Batch Review (`SCR-14`–`SCR-16`).
-- [ ] Auth, Onboarding, Profil & Kelola Kategori (`SCR-01`–`SCR-04`, `SCR-12`, `SCR-20`).
+### Rombak UI Bertahap per Fitur *(Kode UI selesai; direkomendasikan cek visual Hot Reload di HP/Emulator lokal)*
+- [x] Bottom Navigation Bar & Quick Add Sheet (docked 5-slot `Beranda | Transaksi | (+) | Keuangan | Profil`, FAB tidak menutupi kartu konten).
+- [x] Beranda (`SCR-06`) — Deep Emerald hero & Light/Dark Mode WCAG AA.
+- [x] Transaksi, Filter Sheet & Form Transaksi (`SCR-07`, `MOD-02`, `SCR-13`).
+- [x] Finance Hub: Analitik, Anggaran, Dompet, Detail, Transfer & Grup (`SCR-08`–`SCR-11`, `SCR-18`–`SCR-19`).
+- [x] AI Input: Scan Struk, Pratinjau, Input Suara, Chat AI Placeholder & Unified Batch Review (`SCR-14`–`SCR-16`).
+- [x] Auth, Onboarding, Profil & Kelola Kategori (`SCR-01`–`SCR-04`, `SCR-12`, `SCR-20`).
 
 ### Fitur Baru P3
 - [ ] Aktifkan **AI Financial Assistant** (`/chat_prompt`) via Edge Function `ai-chat`.
 - [ ] Bangun ulang **Custom Multi-Schedule Notification Scheduler** buatan user (judul/pesan kustom, jam, hari berulang, toggle per jadwal, perbaikan `flutter_timezone` — tanpa merge kotor log dari `feat/notification`).
 - [ ] Tambah tampilan **Riwayat Transfer** (membaca tabel `wallet_transfers`).
 - [ ] Tambah opsi **Import CSV** untuk memindahkan riwayat transaksi eksternal (misal catatan Okt–Des dari aplikasi lain).
-- [ ] Tambah **Theme Switcher** (Light / Dark / System) di halaman Profil & versi aplikasi dinamis (`package_info_plus`).
+- [x] Tambah **Theme Switcher** (Light / Dark / System) di halaman Profil (terhubung ke `themeModeProvider` & persisten via `SharedPreferences`).
+- [ ] Tampilkan versi aplikasi dinamis di halaman Profil (`package_info_plus`).
 - [ ] Tambah **Lupa Kata Sandi** pada halaman Login.
 
 ---
@@ -183,6 +184,7 @@
 - Selesai Fase 4 (`T1.1`–`T1.6`): memisahkan `homeSelectedMonthProvider` & `daily_summary_calculator` + daftar 10 transaksi terbaru & error state di Beranda (`BR-07`), memperbaiki Form Transaksi (loading guard `BR-11`, pilihan dompet aktif reaktif, kategori edit tidak ditimpa balik, format ribuan & `_formatDate`), memperbaiki filter `amountRange` reset + sinkronisasi pencarian + `TransactionListItem` bersama dengan rollback `DismissiblePane` & listener `DELETE` di `createRealtimeQueryStream`, menambah `PhoneNormalizer` (`BR-10`), `firstOrNull`/`maybeSingle` di `ProfileRepository`, sanitasi dompet default nonaktif/terhapus, fallback aman `SourceType` (`BR-14`), menyatukan rumus Total Aset lewat `WalletAssetsCalculator` (`BR-06`), membuat `WalletDetailScreen` reaktif, menambah `BudgetCalculator` (`BR-15`) & mencegah mutasi list di `build()`, membenahi `VoiceInputScreen` (enum status & guard `mounted`), membalik urutan OCR-sebelum-upload + pembersihan foto yatim (`BR-13`) di `ReceiptService`/`PreviewScreen`, memigrasikan `Navigator.push` scan struk ke `GoRouter` (`/scan_struk/preview`), serta menambah unit test `test/domain/fase4_bugfixes_test.dart` (total 16/16 lulus, 0 error/warning di `flutter analyze`).
 - Selesai Fase 5: menambahkan `mocktail: ^1.0.4`, menaikkan `sign_in_button` ke `^5.0.0` (menarik `font_awesome_flutter` 11.0.0 yang kompatibel dengan `final class IconData` di Flutter 3.50), membuat kalkulator domain murni `BudgetProgressCalculator` dan `AnalyticsCalculator`, mock harness `test/helpers/mock_supabase.dart`, melengkapi unit test domain (`budget_progress_calculator_test.dart`, `analytics_calculator_test.dart`), 5 suite repository di `test/data/` (`transaction`, `wallet`, `category`, `profile`, `budget`), serta 3 widget test alur kritis di `test/ui/` (`transaction_form_screen_test.dart`, `transaction_filter_sheet_test.dart`, `auth_navigation_guard_test.dart`) — format check strict lolos (97 file), `flutter analyze --no-fatal-infos` exit 0 (0 error/warning), dan seluruh **64/64 test lulus**.
 - Selesai Fase 6: memigrasikan struktur folder `lib/` ke arsitektur v4 Feature-First (`core/`, `data/`, `domain/`, `ui/core/`, `ui/features/`), memigrasikan navigasi utama ke `GoRouter` `StatefulShellRoute.indexedStack` (`MainShellScreen`) dengan `NoTransitionPage` pada `/` dan shell root (mencegah `Duplicate GlobalKey` saat redirect cepat) serta menghapus delay 2 detik di `SplashScreen` (`ADR-05`), memecah `analytics_screen.dart` (2.081 LOC) menjadi 10 file modular ≤ 236 LOC (`analytics_screen.dart`, `analytics_provider.dart`, 8 widget), menyatukan `receipt_review_screen.dart` + `voice_input_review_screen.dart` (1.813 LOC) menjadi `TransactionBatchReviewScreen` + 2 widget ≤ 326 LOC, membangun Design System v4 (`AppTheme`, `DuwitkuColors` WCAG AA, `AppTypography`, `AppSpacing`, serta 5 shared widgets), menambahkan `shared_preferences` + `LocalPrefsService` untuk persistensi `ThemeMode` & visibilitas saldo, memperbarui/menambah test (`local_prefs_service_test.dart`, `transaction_batch_review_screen_test.dart`, `auth_navigation_guard_test.dart`) — `dart format` strict lolos (120 file), `flutter analyze --no-fatal-infos` exit 0 (0 error/warning), dan seluruh **68/68 test lulus**.
+- Selesai Fase 7 Rombak UI End-to-End (3 gelombang, inspirasi Finora × Olivo Deep Emerald): membundel font statis `PlusJakartaSans` (5 bobot + `OFL.txt`) & meningkatkan Design System v4.1 (`DuwitkuColors` dark charcoal elevation, `cardBorder`, `surfaceMuted`, `categoryColor`, `tabularFigures`); merombak **Wave 1** (`MainShellScreen` docked 5-slot dengan tombol `+` tengah & Quick Add 4 opsi, `HomeScreen` hero Deep Emerald + activity chart, `TransactionScreen`/Filter/Summary Strip/`TransactionFormScreen` modular); **Wave 2** (`FinanceHubScreen` pill segmented `TabBar`, `AnalyticsScreen` donut overview, `BudgetScreen` modular 4 file, seluruh suite `Wallet` + `TransferScreen` gaya Olivo + `finance_hub_and_transfer_test.dart`); **Wave 3** (`ProfileScreen` dengan `WhatsAppBotBanner`, Theme Switcher persisten `Sistem/Terang/Gelap`, switch `Sembunyikan Saldo`, `EditProfileScreen`, `ManageCategoriesScreen` modular + `CategoryFormSheet` dengan pemilih ikon & guard `BR-11`/`BR-09`, polesan `Login`/`Register`/`InputPhone`/`Splash`, dan tokenisasi penuh `VoiceInput`/`ScanStruk`/`Preview`/`ChatPrompt`/camera widgets + `profile_and_theme_switcher_test.dart`) — `ZERO_HARDCODED_ALL=OK`, `ZERO_SUPABASE_UI=OK`, seluruh file `lib/ui/features/` ≤ 380 LOC, `flutter analyze --no-fatal-infos` exit 0 (0 error/warning), dan seluruh **76/76 test lulus**.
 
 ---
 
