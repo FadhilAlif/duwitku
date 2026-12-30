@@ -2,22 +2,26 @@ import 'package:duwitku/models/category.dart';
 import 'package:duwitku/models/wallet.dart';
 import 'package:duwitku/models/transaction.dart' as t;
 import 'package:duwitku/providers/category_provider.dart';
+import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/providers/transaction_provider.dart';
 import 'package:duwitku/providers/wallet_provider.dart';
 import 'package:duwitku/utils/export_helper.dart';
-import 'package:duwitku/utils/icon_helper.dart';
 import 'package:duwitku/views/transaction/transaction_filter_sheet.dart';
+import 'package:duwitku/views/transaction/widgets/transaction_list_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:go_router/go_router.dart';
 import 'package:grouped_list/grouped_list.dart';
 import 'package:intl/intl.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class SearchQueryNotifier extends Notifier<String> {
   @override
-  String build() => '';
+  String build() {
+    // BR-16: reset pencarian saat akun berganti.
+    ref.watch(currentUserIdProvider);
+    return '';
+  }
+
   void setQuery(String query) => state = query;
 }
 
@@ -38,6 +42,11 @@ class TransactionScreen extends ConsumerWidget {
         transactionsAsync.isLoading ||
         categoriesAsync.isLoading ||
         walletsAsync.isLoading;
+    final hasError =
+        !isLoading &&
+        (transactionsAsync.hasError ||
+            categoriesAsync.hasError ||
+            walletsAsync.hasError);
 
     final transactions = isLoading
         ? List.generate(
@@ -86,6 +95,17 @@ class TransactionScreen extends ConsumerWidget {
     final categoryMap = {for (var c in categories) c.id: c};
     final walletMap = {for (var w in wallets) w.id: w};
 
+    // Pencarian diterapkan di sini agar daftar & ekspor (BR-08) memakai data sama.
+    final searchQuery = ref.watch(searchQueryProvider).trim().toLowerCase();
+    final visibleTransactions = searchQuery.isEmpty
+        ? transactions
+        : transactions.where((trx) {
+            final category = categoryMap[trx.categoryId];
+            return (trx.description?.toLowerCase().contains(searchQuery) ??
+                    false) ||
+                (category?.name.toLowerCase().contains(searchQuery) ?? false);
+          }).toList();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -96,8 +116,11 @@ class TransactionScreen extends ConsumerWidget {
         elevation: 0,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         actions: [
-          if (!isLoading && transactions.isNotEmpty)
-            _ExportButton(transactions: transactions, categoryMap: categoryMap),
+          if (!isLoading && visibleTransactions.isNotEmpty)
+            _ExportButton(
+              transactions: visibleTransactions,
+              categoryMap: categoryMap,
+            ),
         ],
       ),
       body: Column(
@@ -111,14 +134,22 @@ class TransactionScreen extends ConsumerWidget {
                 // Wait a bit for the providers to refresh
                 await Future.delayed(const Duration(milliseconds: 500));
               },
-              child: Skeletonizer(
-                enabled: isLoading,
-                child: _FilteredTransactionList(
-                  transactions: transactions,
-                  categoryMap: categoryMap,
-                  walletMap: walletMap,
-                ),
-              ),
+              child: hasError
+                  ? _ErrorState(
+                      onRetry: () {
+                        ref.invalidate(filteredTransactionsStreamProvider);
+                        ref.invalidate(categoriesStreamProvider);
+                        ref.invalidate(walletsStreamProvider);
+                      },
+                    )
+                  : Skeletonizer(
+                      enabled: isLoading,
+                      child: _FilteredTransactionList(
+                        transactions: visibleTransactions,
+                        categoryMap: categoryMap,
+                        walletMap: walletMap,
+                      ),
+                    ),
             ),
           ),
         ],
@@ -170,22 +201,60 @@ class _ExportButton extends StatelessWidget {
   }
 }
 
-class _FilterBar extends ConsumerWidget {
+class _FilterBar extends ConsumerStatefulWidget {
   const _FilterBar();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_FilterBar> createState() => _FilterBarState();
+}
+
+class _FilterBarState extends ConsumerState<_FilterBar> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController(
+      text: ref.read(searchQueryProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Sinkronkan field dengan provider bila query diubah dari luar (mis. reset).
+    ref.listen<String>(searchQueryProvider, (_, next) {
+      if (_searchController.text != next) {
+        _searchController.text = next;
+      }
+    });
+    final query = ref.watch(searchQueryProvider);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: Row(
         children: [
           Expanded(
             child: TextField(
+              controller: _searchController,
               onChanged: (value) =>
                   ref.read(searchQueryProvider.notifier).setQuery(value),
               decoration: InputDecoration(
                 hintText: 'Cari transaksi...',
                 prefixIcon: const Icon(Icons.search),
+                suffixIcon: query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Hapus pencarian',
+                        icon: const Icon(Icons.clear),
+                        onPressed: () =>
+                            ref.read(searchQueryProvider.notifier).setQuery(''),
+                      ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30.0),
                   borderSide: BorderSide.none,
@@ -201,7 +270,7 @@ class _FilterBar extends ConsumerWidget {
           const SizedBox(width: 8),
           FilledButton.tonal(
             onPressed: () {
-              showModalBottomSheet(
+              showModalBottomSheet<void>(
                 context: context,
                 isScrollControlled: true,
                 shape: const RoundedRectangleBorder(
@@ -237,15 +306,7 @@ class _FilteredTransactionList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final searchQuery = ref.watch(searchQueryProvider).toLowerCase();
-
-    final filteredTransactions = transactions.where((trx) {
-      if (searchQuery.isEmpty) return true;
-
-      final category = categoryMap[trx.categoryId];
-      return (trx.description?.toLowerCase().contains(searchQuery) ?? false) ||
-          (category?.name.toLowerCase().contains(searchQuery) ?? false);
-    }).toList();
+    final filteredTransactions = transactions;
 
     if (filteredTransactions.isEmpty) {
       return const _EmptyState();
@@ -285,7 +346,7 @@ class _FilteredTransactionList extends ConsumerWidget {
             itemBuilder: (context, trx) {
               final category = categoryMap[trx.categoryId];
               final wallet = walletMap[trx.walletId];
-              return _TransactionListItem(
+              return TransactionListItem(
                 transaction: trx,
                 category: category,
                 wallet: wallet,
@@ -301,218 +362,6 @@ class _FilteredTransactionList extends ConsumerWidget {
   }
 }
 
-class _TransactionListItem extends ConsumerWidget {
-  final t.Transaction transaction;
-  final Category? category;
-  final Wallet? wallet;
-
-  const _TransactionListItem({
-    required this.transaction,
-    this.category,
-    this.wallet,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final currencyFormatter = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
-    final isIncome = transaction.type == t.TransactionType.income;
-
-    return Slidable(
-      key: ValueKey(transaction.id),
-      startActionPane: ActionPane(
-        motion: const DrawerMotion(),
-        children: [
-          SlidableAction(
-            onPressed: (context) {
-              context.push('/transaction_form', extra: transaction);
-            },
-            backgroundColor: Colors.yellow.shade700,
-            foregroundColor: Colors.white,
-            icon: Icons.edit,
-            label: 'Ubah',
-          ),
-        ],
-      ),
-      endActionPane: ActionPane(
-        motion: const DrawerMotion(),
-        dismissible: DismissiblePane(
-          confirmDismiss: () async {
-            final confirm = await showDialog<bool>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('Hapus Transaksi'),
-                content: const Text(
-                  'Apakah Anda yakin ingin menghapus transaksi ini?',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    child: const Text('Batal'),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    child: const Text('Hapus'),
-                  ),
-                ],
-              ),
-            );
-            return confirm ?? false;
-          },
-          onDismissed: () async {
-            try {
-              await ref
-                  .read(transactionRepositoryProvider)
-                  .deleteTransaction(transaction.id);
-
-              ref.invalidate(filteredTransactionsStreamProvider);
-              // Invalidate previous month too just in case
-              ref.invalidate(previousMonthTransactionsStreamProvider);
-            } catch (e) {
-              // Error handling
-            }
-          },
-        ),
-        children: [
-          SlidableAction(
-            onPressed: (context) async {
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Hapus Transaksi'),
-                  content: const Text(
-                    'Apakah Anda yakin ingin menghapus transaksi ini?',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      child: const Text('Batal'),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      child: const Text('Hapus'),
-                    ),
-                  ],
-                ),
-              );
-
-              if (confirm == true) {
-                try {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Menghapus transaksi...'),
-                        duration: Duration(seconds: 1),
-                      ),
-                    );
-                  }
-
-                  await ref
-                      .read(transactionRepositoryProvider)
-                      .deleteTransaction(transaction.id);
-
-                  ref.invalidate(filteredTransactionsStreamProvider);
-                  ref.invalidate(previousMonthTransactionsStreamProvider);
-
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Transaksi berhasil dihapus'),
-                        duration: Duration(seconds: 2),
-                        backgroundColor: Colors.green,
-                      ),
-                    );
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Gagal menghapus transaksi: $e'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                  }
-                }
-              }
-            },
-            backgroundColor: Colors.red,
-            foregroundColor: Colors.white,
-            icon: Icons.delete,
-            label: 'Hapus',
-          ),
-        ],
-      ),
-      child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: ListTile(
-          leading: CircleAvatar(
-            backgroundColor: isIncome
-                ? Colors.green.withAlpha(50)
-                : Colors.red.withAlpha(50),
-            child: Icon(
-              IconHelper.getIcon(category?.iconName),
-              color: isIncome ? Colors.green : Colors.red,
-              size: 20,
-            ),
-          ),
-          title: Text(
-            transaction.description ?? category?.name ?? 'T/A',
-            style: const TextStyle(fontWeight: FontWeight.w500),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(category?.name ?? 'Tanpa Kategori'),
-              if (wallet != null)
-                Row(
-                  children: [
-                    Icon(
-                      _getWalletIcon(wallet!.type),
-                      size: 12,
-                      color: Colors.grey,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      wallet!.name,
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-          trailing: Text(
-            '${isIncome ? '+' : '-'} ${currencyFormatter.format(transaction.amount)}',
-            style: TextStyle(
-              color: isIncome ? Colors.green : Colors.red,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  IconData _getWalletIcon(WalletType type) {
-    switch (type) {
-      case WalletType.bank:
-        return Icons.account_balance_rounded;
-      case WalletType.cash:
-        return Icons.payments_rounded;
-      case WalletType.eWallet:
-        return Icons.account_balance_wallet_rounded;
-      case WalletType.investment:
-        return Icons.trending_up_rounded;
-      case WalletType.other:
-        return Icons.category_rounded;
-    }
-  }
-}
-
 class _ListHeader extends StatelessWidget {
   final DateTime date;
   const _ListHeader({required this.date});
@@ -524,6 +373,36 @@ class _ListHeader extends StatelessWidget {
       child: Text(
         DateFormat.yMMMMd('id_ID').format(date),
         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.error_outline,
+            size: 48,
+            color: Theme.of(context).colorScheme.error,
+          ),
+          const SizedBox(height: 12),
+          const Text('Gagal memuat transaksi.'),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Coba Lagi'),
+          ),
+        ],
       ),
     );
   }

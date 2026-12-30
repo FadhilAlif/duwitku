@@ -14,6 +14,8 @@ final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
 class TransactionFilterNotifier extends Notifier<TransactionFilterState> {
   @override
   TransactionFilterState build() {
+    // BR-16: reset filter saat akun berganti.
+    ref.watch(currentUserIdProvider);
     final now = DateTime.now();
     // Default to current month
     final startDate = DateTime(now.year, now.month, 1);
@@ -116,32 +118,6 @@ final filteredTransactionsStreamProvider =
           return true;
         }).toList();
       });
-    });
-
-final previousMonthTransactionsStreamProvider =
-    StreamProvider.autoDispose<List<Transaction>>((ref) {
-      final userId = ref.watch(currentUserIdProvider);
-      if (userId == null) return Stream.value(const <Transaction>[]);
-
-      final transactionRepository = ref.watch(transactionRepositoryProvider);
-      final filterState = ref.watch(transactionFilterProvider);
-
-      final currentStart = filterState.dateRange.start;
-      // Calculate previous month start and end
-      final prevStart = DateTime(currentStart.year, currentStart.month - 1, 1);
-      final prevEnd = DateTime(
-        currentStart.year,
-        currentStart.month,
-        0,
-        23,
-        59,
-        59,
-      );
-
-      return transactionRepository.getTransactionsStream(
-        startDate: prevStart,
-        endDate: prevEnd,
-      );
     });
 
 final maxTransactionAmountProvider = FutureProvider.autoDispose<double>((ref) {

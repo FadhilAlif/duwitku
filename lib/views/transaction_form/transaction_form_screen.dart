@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:duwitku/models/category.dart';
 import 'package:duwitku/models/transaction.dart' as t;
 import 'package:duwitku/models/wallet.dart';
@@ -32,13 +33,19 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   String? _selectedWalletId;
   t.TransactionType _transactionType = t.TransactionType.expense;
   bool _showAllCategories = false;
-  bool _isInitialized = false;
+  bool _isSubmitting = false;
+  bool _categoryInitialized = false;
+  bool _userPickedWallet = false;
 
   @override
   void initState() {
     super.initState();
     _amountController = TextEditingController(
-      text: widget.transaction?.amount.toStringAsFixed(0) ?? '',
+      text: widget.transaction == null
+          ? ''
+          : NumberFormat.decimalPattern(
+              'id_ID',
+            ).format(widget.transaction!.amount.round()),
     );
     _descriptionController = TextEditingController(
       text: widget.transaction?.description ?? '',
@@ -52,59 +59,41 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     }
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    if (!_isInitialized) {
-      final walletsAsync = ref.read(walletsStreamProvider);
-      final profileAsync = ref.read(profileStreamProvider);
-
-      walletsAsync.whenData((wallets) {
-        if (wallets.isNotEmpty && !_isInitialized) {
-          String? targetWalletId;
-
-          if (widget.transaction != null) {
-            // Editing existing transaction - use its wallet
-            final walletExists = wallets.any(
-              (w) => w.id == widget.transaction!.walletId,
-            );
-            if (walletExists) {
-              targetWalletId = widget.transaction!.walletId;
-            } else {
-              // Wallet not found, fallback to default or first
-              profileAsync.whenData((profile) {
-                if (profile.defaultWalletId != null &&
-                    wallets.any((w) => w.id == profile.defaultWalletId)) {
-                  targetWalletId = profile.defaultWalletId;
-                } else {
-                  targetWalletId = wallets.first.id;
-                }
-              });
-              targetWalletId ??= wallets.first.id;
-            }
-          } else {
-            // New transaction - use default wallet
-            profileAsync.whenData((profile) {
-              if (profile.defaultWalletId != null &&
-                  wallets.any((w) => w.id == profile.defaultWalletId)) {
-                targetWalletId = profile.defaultWalletId;
-              } else {
-                targetWalletId = wallets.first.id;
-              }
-            });
-            targetWalletId ??= wallets.first.id;
-          }
-
-          if (targetWalletId != null && mounted) {
-            setState(() {
-              _selectedWalletId = targetWalletId;
-              _isInitialized = true;
-            });
-          }
-        }
-      });
+  /// Menentukan dompet awal secara reaktif (tanpa setState di callback async):
+  /// pilihan manual user selalu dipertahankan; transaksi yang diedit memakai
+  /// dompetnya, transaksi baru memakai dompet default profil, lalu fallback ke
+  /// dompet aktif pertama.
+  void _resolveInitialWallet(List<Wallet> wallets, String? defaultWalletId) {
+    if (wallets.isEmpty) return;
+    final current = _selectedWalletId;
+    if (_userPickedWallet &&
+        current != null &&
+        wallets.any((w) => w.id == current)) {
+      return;
     }
+
+    final editingWalletId = widget.transaction?.walletId;
+    if (editingWalletId != null &&
+        wallets.any((w) => w.id == editingWalletId)) {
+      _selectedWalletId = editingWalletId;
+    } else if (defaultWalletId != null &&
+        wallets.any((w) => w.id == defaultWalletId)) {
+      _selectedWalletId = defaultWalletId;
+    } else {
+      _selectedWalletId = wallets.first.id;
+    }
+  }
+
+  /// Memilih kategori awal hanya sekali untuk mode edit, sehingga mengganti
+  /// tipe transaksi tidak mengembalikan kategori lama (BR-03).
+  void _resolveInitialCategory(List<Category> categories) {
+    if (_categoryInitialized) return;
+    _categoryInitialized = true;
+    final trx = widget.transaction;
+    if (trx == null) return;
+    _selectedCategory = categories.firstWhereOrNull(
+      (c) => c.id == trx.categoryId,
+    );
   }
 
   @override
@@ -131,8 +120,17 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
     final amount =
         double.tryParse(_amountController.text.replaceAll('.', '')) ?? 0.0;
-    final description = _descriptionController.text;
+    if (amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Jumlah harus lebih dari nol')),
+      );
+      return;
+    }
+    final description = _descriptionController.text.trim();
     final repo = ref.read(transactionRepositoryProvider);
+
+    if (_isSubmitting) return; // BR-11: anti double-submit
+    setState(() => _isSubmitting = true);
 
     try {
       if (widget.transaction == null) {
@@ -185,8 +183,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       if (mounted) context.pop();
     } catch (e) {
       if (mounted) {
+        setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menyimpan transaksi: ${e.toString()}')),
+          SnackBar(
+            content: Text(
+              'Gagal menyimpan transaksi: ${e.toString().replaceFirst('Exception: ', '')}',
+            ),
+          ),
         );
       }
     }
@@ -197,6 +200,22 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     final isExpense = _transactionType == t.TransactionType.expense;
     final themeColor = isExpense ? Colors.red : Colors.green;
     final walletsAsync = ref.watch(walletsStreamProvider);
+    final profileAsync = ref.watch(profileStreamProvider);
+    final categoriesAsync = ref.watch(categoriesStreamProvider);
+
+    final wallets = walletsAsync.asData?.value ?? const <Wallet>[];
+    final selectableWallets = wallets
+        .where((w) => w.isActive || w.id == widget.transaction?.walletId)
+        .toList();
+    if (selectableWallets.isNotEmpty) {
+      _resolveInitialWallet(
+        selectableWallets,
+        profileAsync.asData?.value.defaultWalletId,
+      );
+    }
+    if (categoriesAsync.hasValue) {
+      _resolveInitialCategory(categoriesAsync.requireValue);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -226,7 +245,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Wallet Selector
-                    if (walletsAsync.asData?.value.isNotEmpty ?? false) ...[
+                    if (selectableWallets.isNotEmpty) ...[
                       Text(
                         'Dompet',
                         style: Theme.of(context).textTheme.titleMedium,
@@ -241,16 +260,14 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
                             value:
-                                _isInitialized &&
-                                    _selectedWalletId != null &&
-                                    walletsAsync.asData!.value.any(
-                                      (w) => w.id == _selectedWalletId,
-                                    )
+                                selectableWallets.any(
+                                  (w) => w.id == _selectedWalletId,
+                                )
                                 ? _selectedWalletId
                                 : null,
                             isExpanded: true,
                             hint: const Text('Pilih Dompet'),
-                            items: walletsAsync.asData!.value.map((wallet) {
+                            items: selectableWallets.map((wallet) {
                               return DropdownMenuItem(
                                 value: wallet.id,
                                 child: Row(
@@ -268,7 +285,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                             }).toList(),
                             onChanged: (walletId) {
                               if (walletId != null) {
-                                setState(() => _selectedWalletId = walletId);
+                                setState(() {
+                                  _userPickedWallet = true;
+                                  _selectedWalletId = walletId;
+                                });
                               }
                             },
                           ),
@@ -289,7 +309,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                       showAll: _showAllCategories,
                       onShowAll: () =>
                           setState(() => _showAllCategories = true),
-                      initialTransaction: widget.transaction,
                     ),
                     const SizedBox(height: 24),
                     _DetailsCard(
@@ -310,14 +329,20 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _submit,
+                  onPressed: _isSubmitting ? null : _submit,
                   style: FilledButton.styleFrom(
                     backgroundColor: themeColor,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
-                  child: Text(
-                    widget.transaction == null ? 'Simpan' : 'Perbarui',
-                  ),
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          widget.transaction == null ? 'Simpan' : 'Perbarui',
+                        ),
                 ),
               ),
             ),
@@ -386,7 +411,8 @@ class _AmountInput extends StatelessWidget {
             ),
           ),
           validator: (value) {
-            if (value == null || value.isEmpty || value == '0') {
+            final parsed = double.tryParse((value ?? '').replaceAll('.', ''));
+            if (parsed == null || parsed <= 0) {
               return 'Jumlah tidak boleh nol';
             }
             return null;
@@ -443,7 +469,6 @@ class _CategoryGrid extends ConsumerWidget {
   final ValueChanged<Category> onCategorySelected;
   final bool showAll;
   final VoidCallback onShowAll;
-  final t.Transaction? initialTransaction;
 
   const _CategoryGrid({
     required this.transactionType,
@@ -451,7 +476,6 @@ class _CategoryGrid extends ConsumerWidget {
     required this.onCategorySelected,
     required this.showAll,
     required this.onShowAll,
-    this.initialTransaction,
   });
 
   @override
@@ -464,24 +488,15 @@ class _CategoryGrid extends ConsumerWidget {
             .where((c) => c.type.name == transactionType.name)
             .toList();
 
-        // Initialize category for edit transaction only once
-        if (initialTransaction != null && selectedCategory == null) {
-          try {
-            final initialCategory = categories.firstWhere(
-              (c) => c.id == initialTransaction!.categoryId,
-            );
-            // Set immediately instead of using callback to prevent flicker
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              onCategorySelected(initialCategory);
-            });
-          } catch (e) {
-            // Category not found, ignore
-          }
-        }
-
         final itemsToShow = showAll
             ? filteredCategories
             : filteredCategories.take(5).toList();
+        if (!showAll &&
+            selectedCategory != null &&
+            filteredCategories.any((c) => c.id == selectedCategory!.id) &&
+            !itemsToShow.any((c) => c.id == selectedCategory!.id)) {
+          itemsToShow.add(selectedCategory!);
+        }
 
         return Wrap(
           spacing: 8.0,
@@ -527,8 +542,12 @@ class _DetailsCard extends StatelessWidget {
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    if (date == today) return 'Hari Ini';
-    if (date == today.subtract(const Duration(days: 1))) return 'Kemarin';
+    // Bandingkan tanggal kalender saja; `date` dapat membawa komponen jam.
+    final day = DateTime(date.year, date.month, date.day);
+    if (day == today) return 'Hari Ini';
+    if (day == DateTime(today.year, today.month, today.day - 1)) {
+      return 'Kemarin';
+    }
     return DateFormat.yMMMMd('id_ID').format(date);
   }
 
@@ -539,7 +558,7 @@ class _DetailsCard extends StatelessWidget {
       firstDate: DateTime(2000),
       lastDate: DateTime(2101),
     );
-    if (picked != null && picked != selectedDate) {
+    if (picked != null) {
       onDateChanged(picked);
     }
   }

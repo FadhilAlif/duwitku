@@ -136,7 +136,20 @@ class _TransactionFilterSheetState
                   error: (_, __) => const Text('Gagal memuat kategori'),
                 ),
                 const SizedBox(height: 16),
-                _buildSectionTitle('Rentang Jumlah'),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _buildSectionTitle('Rentang Jumlah'),
+                    if (_amountRange != null)
+                      TextButton(
+                        onPressed: () => setState(() => _amountRange = null),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        child: const Text('Reset Rentang'),
+                      ),
+                  ],
+                ),
                 maxAmountAsync.when(
                   data: (maxData) {
                     final maxAmount = maxData > 0 ? maxData : 10000000.0;
@@ -168,7 +181,12 @@ class _TransactionFilterSheetState
                           ),
                           onChanged: (values) {
                             setState(() {
-                              _amountRange = values;
+                              if (values.start <= 0 &&
+                                  values.end >= maxAmount) {
+                                _amountRange = null;
+                              } else {
+                                _amountRange = values;
+                              }
                             });
                           },
                         ),

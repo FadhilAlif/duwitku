@@ -59,6 +59,41 @@ class TransactionRepository {
     );
   }
 
+  /// Stream [limit] transaksi terbaru (tanpa batas tanggal), difilter di server.
+  Stream<List<Transaction>> getRecentTransactionsStream({int limit = 10}) {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('Pengguna tidak terautentikasi');
+    }
+
+    return createRealtimeQueryStream<List<Transaction>>(
+      client: _client,
+      channelName: 'transactions_recent_$userId',
+      subscriptions: [
+        RealtimeTableSubscription(
+          table: 'transactions',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+        ),
+      ],
+      fetcher: () async {
+        final response = await _client
+            .from('transactions')
+            .select()
+            .eq('user_id', userId)
+            .order('transaction_date', ascending: false)
+            .limit(limit);
+
+        return (response as List)
+            .map((map) => Transaction.fromJson(map as Map<String, dynamic>))
+            .toList();
+      },
+    );
+  }
+
   Stream<List<Transaction>> getTransactionsByWalletStream(String walletId) {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {

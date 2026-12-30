@@ -1,6 +1,6 @@
 enum TransactionType { income, expense }
 
-enum SourceType { app, receiptScan, chatPrompt, voiceInput, initial }
+enum SourceType { app, receiptScan, chatPrompt, voiceInput, initial, whatsapp }
 
 extension SourceTypeExtension on SourceType {
   String get toSnakeCase {
@@ -15,6 +15,8 @@ extension SourceTypeExtension on SourceType {
         return 'voice_input';
       case SourceType.initial:
         return 'initial';
+      case SourceType.whatsapp:
+        return 'whatsapp';
     }
   }
 }
@@ -43,8 +45,11 @@ extension StringExtension on String {
         return SourceType.voiceInput;
       case 'initial':
         return SourceType.initial;
+      case 'whatsapp':
+        return SourceType.whatsapp;
       default:
-        throw Exception('Tipe Sumber tidak dikenal: $this');
+        // BR-14: nilai tak dikenal (mis. dari bot) tidak boleh membuat parsing gagal.
+        return SourceType.app;
     }
   }
 }
@@ -107,7 +112,7 @@ class Transaction {
       ).toLocal(),
       type: (json['type'] as String).toTransactionType,
       description: json['description'] as String?,
-      sourceType: (json['source_type'] as String).toSourceType,
+      sourceType: ((json['source_type'] as String?) ?? 'app').toSourceType,
       receiptImageUrl: json['receipt_image_url'] as String?,
       walletId: json['wallet_id'] as String,
     );

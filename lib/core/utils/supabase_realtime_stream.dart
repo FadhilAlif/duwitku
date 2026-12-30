@@ -86,6 +86,19 @@ Stream<T> createRealtimeQueryStream<T>({
           filter: sub.filter,
           callback: (_) => scheduleRefetch(),
         );
+
+        // Event DELETE tidak mendukung filter kolom (payload hanya berisi PK),
+        // sehingga langganan ber-filter tidak pernah menerimanya. Dengarkan DELETE
+        // tanpa filter agar penghapusan tetap memicu refetch; hasilnya tetap
+        // aman karena fetcher memakai query server-side + RLS.
+        if (sub.filter != null) {
+          createdChannel.onPostgresChanges(
+            event: PostgresChangeEvent.delete,
+            schema: sub.schema,
+            table: sub.table,
+            callback: (_) => scheduleRefetch(),
+          );
+        }
       }
 
       createdChannel.subscribe();
