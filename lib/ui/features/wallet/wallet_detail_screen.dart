@@ -1,25 +1,30 @@
-import 'package:duwitku/domain/models/category.dart';
-import 'package:duwitku/domain/models/transaction.dart' as t;
-import 'package:duwitku/domain/models/wallet.dart';
+import 'package:collection/collection.dart';
 import 'package:duwitku/core/providers/category_provider.dart';
 import 'package:duwitku/core/providers/transaction_provider.dart';
 import 'package:duwitku/core/providers/wallet_provider.dart';
-import 'package:duwitku/ui/features/transactions/widgets/transaction_list_item.dart';
 import 'package:duwitku/core/utils/export_helper.dart';
+import 'package:duwitku/domain/models/category.dart';
+import 'package:duwitku/domain/models/transaction.dart' as t;
+import 'package:duwitku/domain/models/wallet.dart';
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/currency_text.dart';
+import 'package:duwitku/ui/features/transactions/widgets/transaction_list_item.dart';
+import 'package:duwitku/ui/features/wallet/widgets/wallet_type_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:collection/collection.dart';
+import 'package:go_router/go_router.dart';
 import 'package:grouped_list/grouped_list.dart';
 import 'package:intl/intl.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+/// Detail dompet reaktif (`walletId`) dengan Hero Card Deep Emerald & shortcut Transfer.
 class WalletDetailScreen extends ConsumerWidget {
-  /// Snapshot awal dari navigasi; data terkini selalu diambil dari
-  /// [walletsStreamProvider] berdasarkan `initialWallet.id` agar saldo reaktif.
-  final Wallet initialWallet;
-
   const WalletDetailScreen({super.key, required Wallet wallet})
     : initialWallet = wallet;
+
+  final Wallet initialWallet;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,7 +35,6 @@ class WalletDetailScreen extends ConsumerWidget {
         : wallets.firstWhereOrNull((w) => w.id == initialWallet.id);
 
     if (liveWallet == null) {
-      // Dompet sudah dihapus dari tempat lain.
       return Scaffold(
         appBar: AppBar(title: Text(initialWallet.name)),
         body: const Center(child: Text('Dompet tidak ditemukan.')),
@@ -42,7 +46,6 @@ class WalletDetailScreen extends ConsumerWidget {
       walletTransactionsStreamProvider(wallet.id),
     );
     final categoriesAsync = ref.watch(categoriesStreamProvider);
-
     final isLoading = transactionsAsync.isLoading || categoriesAsync.isLoading;
 
     final transactions = isLoading
@@ -54,7 +57,7 @@ class WalletDetailScreen extends ConsumerWidget {
               categoryId: 0,
               amount: 100000,
               transactionDate: DateTime.now(),
-              type: index % 2 == 0
+              type: index.isEven
                   ? t.TransactionType.income
                   : t.TransactionType.expense,
               sourceType: t.SourceType.app,
@@ -62,8 +65,7 @@ class WalletDetailScreen extends ConsumerWidget {
               walletId: wallet.id,
             ),
           )
-        : transactionsAsync.asData?.value ?? [];
-
+        : transactionsAsync.asData?.value ?? const <t.Transaction>[];
     final categories = isLoading
         ? [
             Category(
@@ -73,19 +75,15 @@ class WalletDetailScreen extends ConsumerWidget {
               iconName: 'help_outline',
             ),
           ]
-        : categoriesAsync.asData?.value ?? [];
-
-    final categoryMap = {for (var c in categories) c.id: c};
-
-    final currencyFormatter = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
+        : categoriesAsync.asData?.value ?? const <Category>[];
+    final categoryMap = {for (final c in categories) c.id: c};
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(wallet.name),
+        title: Text(
+          wallet.name,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
         actions: [
           if (!isLoading && transactions.isNotEmpty)
             _ExportButton(transactions: transactions, categoryMap: categoryMap),
@@ -93,10 +91,7 @@ class WalletDetailScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          _WalletSummaryCard(
-            wallet: wallet,
-            currencyFormatter: currencyFormatter,
-          ),
+          _WalletDetailHero(wallet: wallet),
           Expanded(
             child: Skeletonizer(
               enabled: isLoading,
@@ -113,74 +108,120 @@ class WalletDetailScreen extends ConsumerWidget {
   }
 }
 
-class _WalletSummaryCard extends StatelessWidget {
-  final Wallet wallet;
-  final NumberFormat currencyFormatter;
+class _WalletDetailHero extends StatelessWidget {
+  const _WalletDetailHero({required this.wallet});
 
-  const _WalletSummaryCard({
-    required this.wallet,
-    required this.currencyFormatter,
-  });
+  final Wallet wallet;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
+    final colors = context.duwitkuColors;
+    final onHero = colors.onHero;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.lg,
+        AppSpacing.md,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusXxl),
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.lg + 4),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [colors.heroGradientStart, colors.heroGradientEnd],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: Row(
             children: [
-              Icon(
-                _getWalletIcon(wallet.type),
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          walletTypeIcon(wallet.type),
+                          color: onHero.withValues(alpha: 0.90),
+                          size: 16,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          wallet.type.displayName,
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: onHero.withValues(alpha: 0.85),
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    CurrencyText(
+                      wallet.initialBalance,
+                      style: AppTypography.heroAmount(context, color: onHero),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(width: 12),
-              Text(
-                'Saldo Dompet',
-                style: TextStyle(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onPrimaryContainer.withAlpha(204),
-                  fontSize: 16,
+              const SizedBox(width: AppSpacing.md),
+              Material(
+                color: onHero.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => context.push('/transfer', extra: wallet),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.swap_horiz_rounded, color: onHero, size: 18),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Transfer',
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: onHero,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            currencyFormatter.format(wallet.initialBalance),
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onPrimaryContainer,
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class _WalletTransactionList extends StatelessWidget {
-  final List<t.Transaction> transactions;
-  final Map<int, Category> categoryMap;
-  final Wallet wallet;
-
   const _WalletTransactionList({
     required this.transactions,
     required this.categoryMap,
     required this.wallet,
   });
 
+  final List<t.Transaction> transactions;
+  final Map<int, Category> categoryMap;
+  final Wallet wallet;
+
   @override
   Widget build(BuildContext context) {
+    final colors = context.duwitkuColors;
     if (transactions.isEmpty) {
       return Center(
         child: Column(
@@ -188,13 +229,13 @@ class _WalletTransactionList extends StatelessWidget {
           children: [
             Icon(
               Icons.receipt_long_outlined,
-              size: 64,
-              color: Colors.grey.shade400,
+              size: 56,
+              color: colors.subtleText,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             Text(
               'Belum ada transaksi di dompet ini',
-              style: TextStyle(color: Colors.grey.shade600),
+              style: AppTypography.caption(context, color: colors.subtleText),
             ),
           ],
         ),
@@ -203,54 +244,73 @@ class _WalletTransactionList extends StatelessWidget {
 
     return GroupedListView<t.Transaction, DateTime>(
       physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       elements: transactions,
       groupBy: (trx) => DateTime(
         trx.transactionDate.year,
         trx.transactionDate.month,
         trx.transactionDate.day,
       ),
-      groupSeparatorBuilder: (DateTime date) => _ListHeader(date: date),
-      itemBuilder: (context, trx) {
-        final category = categoryMap[trx.categoryId];
-        return TransactionListItem(
-          transaction: trx,
-          category: category,
-          wallet: wallet,
-        );
-      },
+      groupSeparatorBuilder: (date) => _ListHeader(date: date),
+      itemBuilder: (context, trx) => TransactionListItem(
+        transaction: trx,
+        category: categoryMap[trx.categoryId],
+        wallet: wallet,
+      ),
       order: GroupedListOrder.DESC,
       useStickyGroupSeparators: true,
-      floatingHeader: true,
+      floatingHeader: false,
     );
   }
 }
 
 class _ListHeader extends StatelessWidget {
-  final DateTime date;
   const _ListHeader({required this.date});
+
+  final DateTime date;
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final day = DateTime(date.year, date.month, date.day);
+    if (day == today) return 'Hari Ini';
+    if (day == yesterday) return 'Kemarin';
+    return DateFormat.yMMMMd('id_ID').format(date);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+    final colors = context.duwitkuColors;
+    return Container(
+      width: double.infinity,
+      color: Theme.of(context).scaffoldBackgroundColor,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.xs,
+      ),
       child: Text(
-        DateFormat.yMMMMd('id_ID').format(date),
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        _formatDate(date),
+        style: AppTypography.cardTitle(context, color: colors.subtleText),
       ),
     );
   }
 }
 
 class _ExportButton extends StatelessWidget {
+  const _ExportButton({required this.transactions, required this.categoryMap});
+
   final List<t.Transaction> transactions;
   final Map<int, Category> categoryMap;
 
-  const _ExportButton({required this.transactions, required this.categoryMap});
-
   @override
   Widget build(BuildContext context) {
+    final colors = context.duwitkuColors;
     return PopupMenuButton<String>(
-      icon: const Icon(Icons.download),
+      tooltip: 'Export transaksi dompet',
+      icon: const Icon(Icons.download_rounded),
       onSelected: (value) async {
         if (value == 'csv') {
           await ExportHelper.exportToCsv(transactions, categoryMap);
@@ -258,43 +318,28 @@ class _ExportButton extends StatelessWidget {
           await ExportHelper.exportToPdf(transactions, categoryMap);
         }
       },
-      itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-        const PopupMenuItem<String>(
+      itemBuilder: (_) => [
+        PopupMenuItem<String>(
           value: 'csv',
           child: Row(
             children: [
-              Icon(Icons.description, color: Colors.green),
-              SizedBox(width: 8),
-              Text('Export CSV'),
+              Icon(Icons.description_rounded, color: colors.income),
+              const SizedBox(width: AppSpacing.sm),
+              const Text('Export CSV'),
             ],
           ),
         ),
-        const PopupMenuItem<String>(
+        PopupMenuItem<String>(
           value: 'pdf',
           child: Row(
             children: [
-              Icon(Icons.picture_as_pdf, color: Colors.red),
-              SizedBox(width: 8),
-              Text('Export PDF'),
+              Icon(Icons.picture_as_pdf_rounded, color: colors.expense),
+              const SizedBox(width: AppSpacing.sm),
+              const Text('Export PDF'),
             ],
           ),
         ),
       ],
     );
-  }
-}
-
-IconData _getWalletIcon(WalletType type) {
-  switch (type) {
-    case WalletType.bank:
-      return Icons.account_balance_rounded;
-    case WalletType.cash:
-      return Icons.payments_rounded;
-    case WalletType.eWallet:
-      return Icons.account_balance_wallet_rounded;
-    case WalletType.investment:
-      return Icons.trending_up_rounded;
-    case WalletType.other:
-      return Icons.category_rounded;
   }
 }

@@ -1,14 +1,20 @@
-import 'package:duwitku/domain/use_cases/wallet_assets_calculator.dart';
-import 'package:duwitku/domain/models/wallet.dart';
-import 'package:duwitku/domain/models/wallet_group.dart';
 import 'package:duwitku/core/providers/wallet_group_provider.dart';
 import 'package:duwitku/core/providers/wallet_provider.dart';
+import 'package:duwitku/domain/models/wallet.dart';
+import 'package:duwitku/domain/models/wallet_group.dart';
+import 'package:duwitku/domain/use_cases/wallet_assets_calculator.dart';
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/currency_text.dart';
+import 'package:duwitku/ui/core/widgets/duwitku_card.dart';
+import 'package:duwitku/ui/features/wallet/widgets/wallet_type_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
+/// Layar daftar Grup Dompet berbasis token Design System v4.1.
 class WalletGroupScreen extends ConsumerWidget {
   const WalletGroupScreen({super.key});
 
@@ -16,37 +22,39 @@ class WalletGroupScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final groupsAsync = ref.watch(walletGroupsStreamProvider);
     final walletsAsync = ref.watch(walletsStreamProvider);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text(
           'Grup Dompet',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(fontWeight: FontWeight.w800),
         ),
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/add_edit_wallet_group'),
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Grup Baru'),
       ),
       body: groupsAsync.when(
         data: (groups) {
-          final wallets = walletsAsync.asData?.value ?? [];
-          final walletMap = {for (var w in wallets) w.id: w};
+          final wallets = walletsAsync.asData?.value ?? const <Wallet>[];
+          final walletMap = {for (final w in wallets) w.id: w};
 
           if (groups.isEmpty) {
-            return _EmptyGroupState();
+            return const _EmptyGroupState();
           }
 
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              96,
+            ),
             itemCount: groups.length,
-            itemBuilder: (context, index) {
-              final group = groups[index];
-              return _GroupCard(group: group, walletMap: walletMap);
-            },
+            itemBuilder: (_, index) =>
+                _GroupCard(group: groups[index], walletMap: walletMap),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -54,12 +62,18 @@ class WalletGroupScreen extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text('Terjadi kesalahan: $error'),
-              TextButton(
+              Icon(
+                Icons.error_outline_rounded,
+                size: 48,
+                color: colorScheme.error,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text('Terjadi kesalahan: $error', textAlign: TextAlign.center),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton.icon(
                 onPressed: () => ref.invalidate(walletGroupsStreamProvider),
-                child: const Text('Coba Lagi'),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Coba Lagi'),
               ),
             ],
           ),
@@ -70,129 +84,128 @@ class WalletGroupScreen extends ConsumerWidget {
 }
 
 class _GroupCard extends ConsumerWidget {
+  const _GroupCard({required this.group, required this.walletMap});
+
   final WalletGroup group;
   final Map<String, Wallet> walletMap;
-
-  const _GroupCard({required this.group, required this.walletMap});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final currencyFormat = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
+    final colors = context.duwitkuColors;
 
-    // Hitung total saldo dari wallet member
     final memberWallets = group.walletIds
         .map((id) => walletMap[id])
-        .where((w) => w != null)
-        .cast<Wallet>()
+        .whereType<Wallet>()
         .toList();
-
     final totalBalance = WalletAssetsCalculator.calculateTotalActiveAssets(
       memberWallets,
     );
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Slidable(
-        key: Key(group.id),
-        startActionPane: ActionPane(
-          motion: const DrawerMotion(),
-          children: [
-            SlidableAction(
-              onPressed: (_) =>
-                  context.push('/add_edit_wallet_group', extra: group),
-              backgroundColor: Colors.amber.shade700,
-              foregroundColor: Colors.white,
-              icon: Icons.edit,
-              label: 'Ubah',
-              borderRadius: const BorderRadius.horizontal(
-                left: Radius.circular(16),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+        child: Slidable(
+          key: Key(group.id),
+          startActionPane: ActionPane(
+            motion: const DrawerMotion(),
+            children: [
+              SlidableAction(
+                onPressed: (_) =>
+                    context.push('/add_edit_wallet_group', extra: group),
+                backgroundColor: colors.warning,
+                foregroundColor: colors.onHero,
+                icon: Icons.edit_rounded,
+                label: 'Ubah',
               ),
-            ),
-          ],
-        ),
-        endActionPane: ActionPane(
-          motion: const DrawerMotion(),
-          children: [
-            SlidableAction(
-              onPressed: (_) => _confirmDelete(context, ref),
-              backgroundColor: colorScheme.error,
-              foregroundColor: colorScheme.onError,
-              icon: Icons.delete,
-              label: 'Hapus',
-              borderRadius: const BorderRadius.horizontal(
-                right: Radius.circular(16),
-              ),
-            ),
-          ],
-        ),
-        child: Card(
-          elevation: 0,
-          color: colorScheme.surfaceContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: colorScheme.outlineVariant.withAlpha(80)),
+            ],
           ),
-          margin: EdgeInsets.zero,
-          clipBehavior: Clip.hardEdge,
-          child: Theme(
-            data: theme.copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
-              tilePadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 4,
+          endActionPane: ActionPane(
+            motion: const DrawerMotion(),
+            children: [
+              SlidableAction(
+                onPressed: (_) => _confirmDelete(context, ref),
+                backgroundColor: colorScheme.error,
+                foregroundColor: colorScheme.onError,
+                icon: Icons.delete_rounded,
+                label: 'Hapus',
               ),
-              childrenPadding: const EdgeInsets.only(
-                left: 16,
-                right: 16,
-                bottom: 12,
+            ],
+          ),
+          child: DuwitkuCard(
+            padding: EdgeInsets.zero,
+            child: Theme(
+              data: theme.copyWith(
+                dividerColor: colorScheme.surface.withAlpha(0),
               ),
-              leading: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colorScheme.primary.withAlpha(25),
-                  borderRadius: BorderRadius.circular(12),
+              child: ExpansionTile(
+                tilePadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.xs,
                 ),
-                child: Icon(
-                  Icons.folder_rounded,
-                  color: colorScheme.primary,
-                  size: 22,
+                childrenPadding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.md,
                 ),
-              ),
-              title: Text(
-                group.name,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+                leading: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                  ),
+                  child: Icon(
+                    Icons.folder_rounded,
+                    color: colorScheme.primary,
+                    size: 22,
+                  ),
                 ),
-              ),
-              subtitle: Text(
-                '${memberWallets.length} dompet • ${currencyFormat.format(totalBalance)}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.w600,
+                title: Text(
+                  group.name,
+                  style: AppTypography.cardTitle(context),
                 ),
-              ),
-              children: memberWallets.isEmpty
-                  ? [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          'Belum ada dompet dalam grup ini',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
+                subtitle: Row(
+                  children: [
+                    Text(
+                      '${memberWallets.length} dompet • ',
+                      style: AppTypography.caption(
+                        context,
+                        color: colors.subtleText,
+                      ),
+                    ),
+                    CurrencyText(
+                      totalBalance,
+                      style: AppTypography.amount(
+                        context,
+                        color: colorScheme.primary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+                children: memberWallets.isEmpty
+                    ? [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.sm,
+                          ),
+                          child: Text(
+                            'Belum ada dompet dalam grup ini',
+                            style: AppTypography.caption(
+                              context,
+                              color: colors.subtleText,
+                            ),
                           ),
                         ),
-                      ),
-                    ]
-                  : memberWallets
-                        .map((w) => _MemberWalletTile(wallet: w))
-                        .toList(),
+                      ]
+                    : memberWallets
+                          .map((w) => _MemberWalletTile(wallet: w))
+                          .toList(),
+              ),
             ),
           ),
         ),
@@ -201,63 +214,61 @@ class _GroupCard extends ConsumerWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final colorScheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text('Hapus Grup?'),
         content: Text(
-          'Apakah Anda yakin ingin menghapus grup "${group.name}"?\n'
-          'Dompet di dalamnya tidak akan terhapus.',
+          'Hapus grup "${group.name}"?\nDompet di dalamnya tidak akan terhapus.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Batal'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
             ),
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Hapus'),
           ),
         ],
       ),
     );
 
-    if (confirmed == true) {
-      try {
-        await ref.read(walletGroupRepositoryProvider).deleteGroup(group.id);
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Grup berhasil dihapus')),
-          );
-        }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Gagal menghapus: $e')));
-        }
+    if (confirmed != true) return;
+    try {
+      await ref.read(walletGroupRepositoryProvider).deleteGroup(group.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Grup berhasil dihapus')));
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal menghapus: $e'),
+            backgroundColor: colorScheme.error,
+          ),
+        );
       }
     }
   }
 }
 
 class _MemberWalletTile extends StatelessWidget {
-  final Wallet wallet;
-
   const _MemberWalletTile({required this.wallet});
+
+  final Wallet wallet;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final currencyFormat = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
+    final colors = context.duwitkuColors;
+    final accent = walletTypeColor(wallet.type, colors);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -267,22 +278,25 @@ class _MemberWalletTile extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: _getColorForType(wallet.type).withAlpha(25),
-              borderRadius: BorderRadius.circular(8),
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
             ),
-            child: Icon(
-              _getIconForType(wallet.type),
-              color: _getColorForType(wallet.type),
-              size: 16,
+            child: Icon(walletTypeIcon(wallet.type), color: accent, size: 16),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              wallet.name,
+              style: Theme.of(context).textTheme.bodyMedium,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(child: Text(wallet.name, style: theme.textTheme.bodyMedium)),
-          Text(
-            currencyFormat.format(wallet.initialBalance),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: colorScheme.onSurfaceVariant,
+          CurrencyText(
+            wallet.initialBalance,
+            style: AppTypography.amount(
+              context,
+              color: colors.subtleText,
+              fontSize: 13,
             ),
           ),
         ],
@@ -292,92 +306,53 @@ class _MemberWalletTile extends StatelessWidget {
 }
 
 class _EmptyGroupState extends StatelessWidget {
+  const _EmptyGroupState();
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.duwitkuColors;
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(32),
+              padding: const EdgeInsets.all(AppSpacing.xl),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withAlpha(128),
+                color: colorScheme.primaryContainer,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.folder_open_rounded,
-                size: 64,
-                color: theme.colorScheme.primary,
+                size: 56,
+                color: colorScheme.primary,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               'Belum Ada Grup',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.xs),
             Text(
-              'Buat grup untuk mengelompokkan dompet Anda. '
-              'Contoh: Dana Darurat, Tabungan Liburan.',
+              'Buat grup untuk mengelompokkan dompet, misal Dana Darurat atau Tabungan.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: AppTypography.caption(context, color: colors.subtleText),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: AppSpacing.xl),
             FilledButton.icon(
               onPressed: () => context.push('/add_edit_wallet_group'),
-              icon: const Icon(Icons.add),
+              icon: const Icon(Icons.add_rounded),
               label: const Text('Buat Grup Baru'),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 16,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
             ),
           ],
         ),
       ),
     );
-  }
-}
-
-// Helper functions
-IconData _getIconForType(WalletType type) {
-  switch (type) {
-    case WalletType.bank:
-      return Icons.account_balance_rounded;
-    case WalletType.cash:
-      return Icons.payments_rounded;
-    case WalletType.eWallet:
-      return Icons.account_balance_wallet_rounded;
-    case WalletType.investment:
-      return Icons.trending_up_rounded;
-    case WalletType.other:
-      return Icons.category_rounded;
-  }
-}
-
-Color _getColorForType(WalletType type) {
-  switch (type) {
-    case WalletType.bank:
-      return Colors.blue;
-    case WalletType.cash:
-      return Colors.green;
-    case WalletType.eWallet:
-      return Colors.purple;
-    case WalletType.investment:
-      return Colors.orange;
-    case WalletType.other:
-      return Colors.grey;
   }
 }
