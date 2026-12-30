@@ -1,11 +1,8 @@
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
 import 'package:flutter/material.dart';
 
 class CameraBottomControlsWidget extends StatelessWidget {
-  final VoidCallback onCapture;
-  final VoidCallback onSwitchCamera;
-  final VoidCallback onPickFromGallery;
-  final bool isLoading;
-
   const CameraBottomControlsWidget({
     super.key,
     required this.onCapture,
@@ -14,52 +11,85 @@ class CameraBottomControlsWidget extends StatelessWidget {
     this.isLoading = false,
   });
 
+  final VoidCallback onCapture;
+  final VoidCallback onSwitchCamera;
+  final VoidCallback onPickFromGallery;
+  final bool isLoading;
+
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.duwitkuColors;
+    final scrimButtonBg = colorScheme.scrim.withValues(alpha: 0.55);
+
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            // Gallery button
             IconButton(
               onPressed: isLoading ? null : onPickFromGallery,
-              icon: const Icon(Icons.photo_library),
-              iconSize: 32,
+              tooltip: 'Pilih dari galeri',
+              icon: const Icon(Icons.photo_library_outlined),
+              iconSize: 26,
               style: IconButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black87,
-                disabledBackgroundColor: Colors.grey,
-              ),
-            ),
-            // Capture button
-            GestureDetector(
-              onTap: isLoading ? null : onCapture,
-              child: Container(
-                width: 70,
-                height: 70,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                  border: Border.all(color: Colors.black87, width: 4),
+                backgroundColor: scrimButtonBg,
+                foregroundColor: colors.onHero,
+                disabledBackgroundColor: colorScheme.scrim.withValues(
+                  alpha: 0.3,
                 ),
-                child: isLoading
-                    ? const Center(
-                        child: CircularProgressIndicator(strokeWidth: 3),
-                      )
-                    : null,
+                disabledForegroundColor: colors.onHero.withValues(alpha: 0.45),
+                padding: const EdgeInsets.all(AppSpacing.md),
               ),
             ),
-            // Switch camera button
+            Semantics(
+              button: true,
+              label: 'Ambil foto struk',
+              child: GestureDetector(
+                onTap: isLoading ? null : onCapture,
+                child: Container(
+                  width: 76,
+                  height: 76,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colors.onHero, width: 3),
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: colors.onHero,
+                    ),
+                    child: isLoading
+                        ? Center(
+                            child: SizedBox(
+                              width: 26,
+                              height: 26,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: colorScheme.primary,
+                              ),
+                            ),
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+            ),
             IconButton(
               onPressed: isLoading ? null : onSwitchCamera,
-              icon: const Icon(Icons.cameraswitch),
-              iconSize: 32,
+              tooltip: 'Ganti kamera',
+              icon: const Icon(Icons.cameraswitch_outlined),
+              iconSize: 26,
               style: IconButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black87,
-                disabledBackgroundColor: Colors.grey,
+                backgroundColor: scrimButtonBg,
+                foregroundColor: colors.onHero,
+                disabledBackgroundColor: colorScheme.scrim.withValues(
+                  alpha: 0.3,
+                ),
+                disabledForegroundColor: colors.onHero.withValues(alpha: 0.45),
+                padding: const EdgeInsets.all(AppSpacing.md),
               ),
             ),
           ],

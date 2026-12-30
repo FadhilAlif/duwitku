@@ -1,5 +1,7 @@
 import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/core/providers/profile_provider.dart';
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/widgets/app_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -47,7 +49,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -55,18 +58,22 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(
-              'assets/duwitku_logo_cropped.png',
-              width: 200,
-              height: 200,
-              fit: BoxFit.contain,
+            const AppLogo(size: 112, circular: true),
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              'Duwitku',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: colorScheme.primary,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+              ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.xl),
             SizedBox(
               width: 24,
               height: 24,
               child: CircularProgressIndicator(
-                strokeWidth: 3,
+                strokeWidth: 2.5,
                 color: colorScheme.primary,
               ),
             ),

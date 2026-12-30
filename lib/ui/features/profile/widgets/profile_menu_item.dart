@@ -1,3 +1,6 @@
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
 import 'package:flutter/material.dart';
 
 class ProfileMenuItem extends StatelessWidget {
@@ -25,32 +28,77 @@ class ProfileMenuItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      children: [
-        ListTile(
-          leading: Icon(icon, color: iconColor ?? theme.colorScheme.primary),
-          title: Text(
-            title,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: textColor,
-              fontWeight: FontWeight.w600,
+    final colorScheme = theme.colorScheme;
+    final colors = context.duwitkuColors;
+    final accent = iconColor ?? colorScheme.primary;
+
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            ),
+            child: Icon(icon, color: accent, size: 20),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: textColor ?? colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: AppTypography.caption(
+                      context,
+                      color: colors.subtleText,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          subtitle: subtitle != null
-              ? Text(
-                  subtitle!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                )
-              : null,
-          trailing: trailing,
-          onTap: onTap,
-        ),
+          if (trailing != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            trailing!,
+          ] else if (onTap != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: colors.subtleText,
+              size: 20,
+            ),
+          ],
+        ],
+      ),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (onTap != null) InkWell(onTap: onTap, child: content) else content,
         if (showDivider)
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.0),
-            child: Divider(height: 1),
+          Divider(
+            height: 1,
+            indent: 68,
+            endIndent: AppSpacing.lg,
+            color: colors.cardBorder,
           ),
       ],
     );

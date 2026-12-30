@@ -1,33 +1,42 @@
-import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/core/providers/category_provider.dart';
-import 'package:duwitku/core/utils/icon_helper.dart';
+import 'package:duwitku/domain/models/category.dart';
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/features/profile/widgets/category_form_sheet.dart';
+import 'package:duwitku/ui/features/profile/widgets/category_list_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ManageCategoriesScreen extends ConsumerWidget {
+enum _CategoryFilter { all, expense, income }
+
+class ManageCategoriesScreen extends ConsumerStatefulWidget {
   const ManageCategoriesScreen({super.key});
 
+  @override
+  ConsumerState<ManageCategoriesScreen> createState() =>
+      _ManageCategoriesScreenState();
+}
+
+class _ManageCategoriesScreenState
+    extends ConsumerState<ManageCategoriesScreen> {
+  _CategoryFilter _filter = _CategoryFilter.all;
+
   void _showCategoryModal(BuildContext context, [Category? category]) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          top: 16,
-          left: 16,
-          right: 16,
-        ),
-        child: _CategoryForm(category: category),
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: CategoryFormSheet(category: category),
       ),
     );
   }
 
-  Future<void> _deleteCategory(
-    BuildContext context,
-    WidgetRef ref,
-    Category category,
-  ) async {
+  Future<void> _deleteCategory(BuildContext context, Category category) async {
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.duwitkuColors;
     final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -43,7 +52,10 @@ class ManageCategoriesScreen extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
+            ),
             child: const Text('Hapus'),
           ),
         ],
@@ -56,305 +68,175 @@ class ManageCategoriesScreen extends ConsumerWidget {
       await ref.read(categoryRepositoryProvider).deleteCategory(category.id);
       ref.invalidate(categoriesStreamProvider);
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Kategori berhasil dihapus'),
-          backgroundColor: Colors.green,
+        SnackBar(
+          content: const Text('Kategori berhasil dihapus'),
+          backgroundColor: colors.income,
         ),
       );
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Gagal menghapus: ${e.toString()}'),
-          backgroundColor: Colors.red,
+          content: Text('Gagal menghapus: $e'),
+          backgroundColor: colorScheme.error,
         ),
       );
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final colors = context.duwitkuColors;
     final categoriesAsync = ref.watch(categoriesStreamProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Kelola Kategori'), elevation: 0),
+      backgroundColor: colorScheme.surface,
+      appBar: AppBar(title: const Text('Kelola Kategori'), centerTitle: true),
       body: categoriesAsync.when(
         data: (categories) {
           if (categories.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.category_outlined,
-                    size: 64,
-                    color: Colors.grey.shade400,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Tidak ada kategori',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('Tekan tombol + untuk menambahkan'),
-                ],
-              ),
+            return EmptyCategoriesView(
+              onAdd: () => _showCategoryModal(context),
             );
           }
-          final incomeCategories = categories
-              .where((c) => c.type == CategoryType.income)
-              .toList();
+
           final expenseCategories = categories
               .where((c) => c.type == CategoryType.expense)
               .toList();
-          return ListView(
-            padding: const EdgeInsets.all(8.0),
+          final incomeCategories = categories
+              .where((c) => c.type == CategoryType.income)
+              .toList();
+          final showExpense =
+              _filter == _CategoryFilter.all ||
+              _filter == _CategoryFilter.expense;
+          final showIncome =
+              _filter == _CategoryFilter.all ||
+              _filter == _CategoryFilter.income;
+
+          return Column(
             children: [
-              if (incomeCategories.isNotEmpty)
-                _buildCategorySection(
-                  context,
-                  ref,
-                  'PEMASUKAN',
-                  incomeCategories,
-                  Colors.green,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                  AppSpacing.xs,
                 ),
-              if (expenseCategories.isNotEmpty)
-                _buildCategorySection(
-                  context,
-                  ref,
-                  'PENGELUARAN',
-                  expenseCategories,
-                  Colors.red,
-                ),
-            ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) =>
-            Center(child: Text('Gagal memuat kategori: ${err.toString()}')),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showCategoryModal(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Kategori'),
-      ),
-    );
-  }
-
-  Widget _buildCategorySection(
-    BuildContext context,
-    WidgetRef ref,
-    String title,
-    List<Category> categories,
-    Color color,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        ...categories.map(
-          (category) => _buildCategoryTile(context, ref, category),
-        ),
-        const SizedBox(height: 16),
-      ],
-    );
-  }
-
-  Widget _buildCategoryTile(
-    BuildContext context,
-    WidgetRef ref,
-    Category category,
-  ) {
-    final isDefault = category.isDefault;
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor:
-              (category.type == CategoryType.income ? Colors.green : Colors.red)
-                  .withAlpha(26),
-          child: Icon(
-            IconHelper.getIcon(category.iconName),
-            color: category.type == CategoryType.income
-                ? Colors.green
-                : Colors.red,
-          ),
-        ),
-        title: Text(
-          category.name,
-          style: const TextStyle(fontWeight: FontWeight.w500),
-        ),
-        subtitle: isDefault ? const Text('Kategori Bawaan') : null,
-        trailing: isDefault
-            ? null
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.edit_outlined),
-                    onPressed: () => _showCategoryModal(context, category),
-                    tooltip: 'Ubah',
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.red),
-                    onPressed: () => _deleteCategory(context, ref, category),
-                    tooltip: 'Hapus',
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-}
-
-// Separate form widget for the bottom sheet
-class _CategoryForm extends ConsumerStatefulWidget {
-  final Category? category;
-  const _CategoryForm({this.category});
-
-  @override
-  ConsumerState<_CategoryForm> createState() => _CategoryFormState();
-}
-
-class _CategoryFormState extends ConsumerState<_CategoryForm> {
-  final _formKey = GlobalKey<FormState>();
-  late TextEditingController _nameController;
-  late CategoryType _selectedType;
-  bool _isEditMode = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _isEditMode = widget.category != null;
-    _nameController = TextEditingController(text: widget.category?.name ?? '');
-    _selectedType = widget.category?.type ?? CategoryType.expense;
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_formKey.currentState!.validate()) {
-      final repo = ref.read(categoryRepositoryProvider);
-      final navigator = Navigator.of(context);
-      final messenger = ScaffoldMessenger.of(context);
-
-      try {
-        if (_isEditMode) {
-          await repo.updateCategory(
-            Category(
-              id: widget.category!.id,
-              name: _nameController.text,
-              type: _selectedType,
-              userId: widget.category!.userId,
-              isDefault: widget.category!.isDefault,
-              iconName: widget.category!.iconName,
-            ),
-          );
-        } else {
-          await repo.createCategory(
-            Category(id: 0, name: _nameController.text, type: _selectedType),
-          );
-        }
-        navigator.pop();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Kategori berhasil ${_isEditMode ? 'diperbarui' : 'disimpan'}',
-            ),
-            backgroundColor: Colors.green,
-          ),
-        );
-      } catch (e) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('Gagal: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _isEditMode ? 'Ubah Kategori' : 'Kategori Baru',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 24),
-              Form(
-                key: _formKey,
-                child: Column(
+                child: Row(
                   children: [
-                    TextFormField(
-                      controller: _nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Nama Kategori',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) =>
-                          (value == null || value.trim().isEmpty)
-                          ? 'Nama tidak boleh kosong'
-                          : null,
-                      autofocus: true,
+                    _FilterPill(
+                      label: 'Semua',
+                      selected: _filter == _CategoryFilter.all,
+                      onTap: () =>
+                          setState(() => _filter = _CategoryFilter.all),
                     ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<CategoryType>(
-                      initialValue: _selectedType,
-                      decoration: const InputDecoration(
-                        labelText: 'Tipe',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: CategoryType.values
-                          .map(
-                            (type) => DropdownMenuItem(
-                              value: type,
-                              child: Text(type.name.toUpperCase()),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (type) =>
-                          setState(() => _selectedType = type!),
+                    const SizedBox(width: AppSpacing.sm),
+                    _FilterPill(
+                      label: 'Pengeluaran',
+                      selected: _filter == _CategoryFilter.expense,
+                      onTap: () =>
+                          setState(() => _filter = _CategoryFilter.expense),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    _FilterPill(
+                      label: 'Pemasukan',
+                      selected: _filter == _CategoryFilter.income,
+                      onTap: () =>
+                          setState(() => _filter = _CategoryFilter.income),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Batal'),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    96,
                   ),
-                  const SizedBox(width: 8),
-                  FilledButton(onPressed: _submit, child: const Text('Simpan')),
-                ],
+                  children: [
+                    if (showExpense && expenseCategories.isNotEmpty) ...[
+                      CategorySectionHeader(
+                        title: 'Pengeluaran',
+                        count: expenseCategories.length,
+                        accent: colors.expense,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      CategoryGroupCard(
+                        categories: expenseCategories,
+                        onEdit: (cat) => _showCategoryModal(context, cat),
+                        onDelete: (cat) => _deleteCategory(context, cat),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
+                    if (showIncome && incomeCategories.isNotEmpty) ...[
+                      CategorySectionHeader(
+                        title: 'Pemasukan',
+                        count: incomeCategories.length,
+                        accent: colors.income,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      CategoryGroupCard(
+                        categories: incomeCategories,
+                        onEdit: (cat) => _showCategoryModal(context, cat),
+                        onDelete: (cat) => _deleteCategory(context, cat),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ],
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Text('Gagal memuat kategori: $err'),
           ),
         ),
-      ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showCategoryModal(context),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Tambah Kategori'),
+      ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.duwitkuColors;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => onTap(),
+      selectedColor: colorScheme.primaryContainer,
+      backgroundColor: colors.surfaceMuted,
+      labelStyle: AppTypography.caption(
+        context,
+        color: selected ? colorScheme.primary : colors.subtleText,
+      ).copyWith(fontWeight: FontWeight.w700),
+      shape: const StadiumBorder(),
+      side: BorderSide(
+        color: selected ? colorScheme.primary : colors.cardBorder,
+      ),
     );
   }
 }

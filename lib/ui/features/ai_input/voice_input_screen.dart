@@ -1,10 +1,14 @@
-import 'package:go_router/go_router.dart';
 import 'package:duwitku/core/providers/category_provider.dart';
 import 'package:duwitku/core/providers/gemini_provider.dart';
 import 'package:duwitku/core/providers/wallet_provider.dart';
 import 'package:duwitku/domain/models/transaction.dart';
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/duwitku_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 class VoiceInputScreen extends ConsumerStatefulWidget {
@@ -163,134 +167,205 @@ class _VoiceInputScreenState extends ConsumerState<VoiceInputScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final colors = context.duwitkuColors;
+
+    final (statusLabel, statusBg, statusFg, statusIcon) = switch (_status) {
+      _VoiceStatus.listening => (
+        'Mendengarkan...',
+        colorScheme.errorContainer,
+        colorScheme.error,
+        Icons.graphic_eq_rounded,
+      ),
+      _VoiceStatus.processing => (
+        'Memproses AI...',
+        colorScheme.primaryContainer,
+        colorScheme.primary,
+        Icons.auto_awesome_rounded,
+      ),
+      _VoiceStatus.idle => (
+        'Siap Merekam',
+        colors.surfaceMuted,
+        colors.subtleText,
+        Icons.mic_none_rounded,
+      ),
+    };
 
     return Scaffold(
+      backgroundColor: colorScheme.surface,
       appBar: AppBar(title: const Text('Input Suara'), centerTitle: true),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Text(
-              'Sebutkan transaksi Anda',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Contoh: "Beli Nasi Goreng 25 ribu pakai Gopay"',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // Text Output Area
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.5,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: _isListening
-                        ? theme.colorScheme.primary
-                        : Colors.transparent,
-                    width: 2,
-                  ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs + 2,
                 ),
-                child: SingleChildScrollView(
-                  child: Text(
-                    _hasTranscript
-                        ? _transcript
-                        : (_isListening
-                              ? 'Mendengarkan...'
-                              : (_errorMessage ?? _placeholder)),
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: !_hasTranscript
-                          ? theme.colorScheme.onSurfaceVariant
-                          : theme.colorScheme.onSurface,
-                      fontSize: 18,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 40),
-
-            // Mic Button
-            GestureDetector(
-              onTap: _isProcessing ? null : _toggleListening,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                padding: const EdgeInsets.all(32),
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _isListening
-                      ? theme.colorScheme.error
-                      : theme.colorScheme.primary,
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          (_isListening
-                                  ? theme.colorScheme.error
-                                  : theme.colorScheme.primary)
-                              .withValues(alpha: 0.3),
-                      blurRadius: 30,
-                      spreadRadius: 5,
+                  color: statusBg,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(statusIcon, size: 16, color: statusFg),
+                    const SizedBox(width: 6),
+                    Text(
+                      statusLabel,
+                      style: AppTypography.caption(
+                        context,
+                        color: statusFg,
+                      ).copyWith(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
-                child: Icon(
-                  _isListening ? Icons.stop : Icons.mic,
-                  color: Colors.white,
-                  size: 48,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                'Sebutkan transaksi Anda',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                  color: colorScheme.onSurface,
                 ),
               ),
-            ),
-
-            const SizedBox(height: 40),
-
-            // Process Button
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: (!_hasTranscript || _isProcessing)
-                    ? null
-                    : _processTransaction,
-                icon: _isProcessing
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Contoh: "Beli Nasi Goreng 25 ribu pakai Gopay"',
+                textAlign: TextAlign.center,
+                style: AppTypography.caption(
+                  context,
+                  color: colors.subtleText,
+                ).copyWith(fontSize: 13),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+                    border: Border.all(
+                      color: _isListening
+                          ? colorScheme.primary
+                          : colors.cardBorder,
+                      width: _isListening ? 2 : 1,
+                    ),
+                  ),
+                  child: DuwitkuCard(
+                    showBorder: false,
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Stack(
+                      children: [
+                        Center(
+                          child: SingleChildScrollView(
+                            child: Text(
+                              _hasTranscript
+                                  ? _transcript
+                                  : (_isListening
+                                        ? 'Silakan bicara sekarang...'
+                                        : (_errorMessage ?? _placeholder)),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: !_hasTranscript
+                                    ? colors.subtleText
+                                    : colorScheme.onSurface,
+                                fontWeight: _hasTranscript
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                height: 1.5,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
                         ),
-                      )
-                    : const Icon(Icons.check_circle),
-                label: Text(
-                  _isProcessing ? 'Sedang Memproses...' : 'Proses Transaksi',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                        if (_hasTranscript && !_isListening && !_isProcessing)
+                          Positioned(
+                            top: 0,
+                            right: 0,
+                            child: IconButton(
+                              tooltip: 'Hapus teks',
+                              icon: Icon(
+                                Icons.close_rounded,
+                                color: colors.subtleText,
+                              ),
+                              onPressed: () => setState(() => _transcript = ''),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-          ],
+              const SizedBox(height: AppSpacing.xxl),
+              GestureDetector(
+                onTap: _isProcessing ? null : _toggleListening,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  width: _isListening ? 112 : 104,
+                  height: _isListening ? 112 : 104,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: _isListening
+                        ? null
+                        : LinearGradient(
+                            colors: [
+                              colors.heroGradientStart,
+                              colors.heroGradientEnd,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                    color: _isListening ? colorScheme.error : null,
+                    boxShadow: [
+                      BoxShadow(
+                        color:
+                            (_isListening
+                                    ? colorScheme.error
+                                    : colorScheme.primary)
+                                .withValues(alpha: _isListening ? 0.35 : 0.25),
+                        blurRadius: _isListening ? 32 : 22,
+                        spreadRadius: _isListening ? 6 : 2,
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    _isListening ? Icons.stop_rounded : Icons.mic_rounded,
+                    color: colors.onHero,
+                    size: 46,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xxl),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: (!_hasTranscript || _isProcessing)
+                      ? null
+                      : _processTransaction,
+                  icon: _isProcessing
+                      ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colorScheme.onPrimary,
+                          ),
+                        )
+                      : const Icon(Icons.auto_awesome_rounded),
+                  label: Text(
+                    _isProcessing ? 'Sedang Memproses...' : 'Proses Transaksi',
+                  ),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.md + 2,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

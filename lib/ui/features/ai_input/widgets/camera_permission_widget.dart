@@ -1,57 +1,85 @@
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/duwitku_card.dart';
 import 'package:flutter/material.dart';
 
 class CameraPermissionWidget extends StatelessWidget {
-  final bool isPermanentlyDenied;
-  final VoidCallback onRequestPermission;
-
   const CameraPermissionWidget({
     super.key,
     required this.isPermanentlyDenied,
     required this.onRequestPermission,
   });
 
+  final bool isPermanentlyDenied;
+  final VoidCallback onRequestPermission;
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final colors = context.duwitkuColors;
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.camera_alt_outlined, size: 80, color: Colors.grey[400]),
-            const SizedBox(height: 24),
-            Text(
-              isPermanentlyDenied
-                  ? 'Izin Kamera Ditolak'
-                  : 'Izin Kamera Diperlukan',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              isPermanentlyDenied
-                  ? 'Silakan buka pengaturan aplikasi untuk mengaktifkan izin kamera.'
-                  : 'Aplikasi memerlukan akses ke kamera untuk mengambil foto struk.',
-              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: onRequestPermission,
-              icon: Icon(
-                isPermanentlyDenied ? Icons.settings : Icons.camera_alt,
-              ),
-              label: Text(
-                isPermanentlyDenied ? 'Buka Pengaturan' : 'Berikan Izin',
-              ),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 16,
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: DuwitkuCard(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+                ),
+                child: Icon(
+                  Icons.camera_alt_outlined,
+                  size: 34,
+                  color: colorScheme.primary,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                isPermanentlyDenied
+                    ? 'Izin Kamera Ditolak'
+                    : 'Izin Kamera Diperlukan',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colorScheme.onSurface,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                isPermanentlyDenied
+                    ? 'Silakan buka pengaturan aplikasi untuk mengaktifkan izin kamera.'
+                    : 'Aplikasi memerlukan akses ke kamera untuk mengambil foto struk.',
+                style: AppTypography.caption(
+                  context,
+                  color: colors.subtleText,
+                ).copyWith(fontSize: 13, height: 1.45),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onRequestPermission,
+                  icon: Icon(
+                    isPermanentlyDenied
+                        ? Icons.settings_outlined
+                        : Icons.camera_alt_outlined,
+                  ),
+                  label: Text(
+                    isPermanentlyDenied ? 'Buka Pengaturan' : 'Berikan Izin',
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

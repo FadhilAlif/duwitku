@@ -1,6 +1,10 @@
 import 'package:duwitku/core/providers/auth_provider.dart';
-import 'package:duwitku/core/utils/phone_normalizer.dart';
 import 'package:duwitku/core/providers/profile_provider.dart';
+import 'package:duwitku/core/utils/phone_normalizer.dart';
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/duwitku_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,11 +28,10 @@ class _InputPhoneScreenState extends ConsumerState<InputPhoneScreen> {
   }
 
   Future<void> _savePhoneNumber() async {
+    if (_loading) return; // BR-11
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() {
-      _loading = true;
-    });
+    setState(() => _loading = true);
 
     try {
       final phone = PhoneNormalizer.normalize(_phoneController.text);
@@ -61,14 +64,11 @@ class _InputPhoneScreenState extends ConsumerState<InputPhoneScreen> {
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _loading = false;
-        });
+        setState(() => _loading = false);
       }
     }
   }
 
-  // Fungsi untuk melewati langkah ini
   void _skipStep() {
     context.go('/home');
   }
@@ -77,148 +77,159 @@ class _InputPhoneScreenState extends ConsumerState<InputPhoneScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final colors = context.duwitkuColors;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Lengkapi Profil'),
-        // Menghilangkan tombol back jika ini adalah bagian dari onboarding flow yang strict
-        // automaticallyImplyLeading: false,
-      ),
+      backgroundColor: colorScheme.surface,
+      appBar: AppBar(title: const Text('Lengkapi Profil'), centerTitle: true),
       body: SafeArea(
         child: SingleChildScrollView(
-          // Menambahkan ScrollView agar aman di layar kecil
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 24),
-                  Icon(
-                    Icons
-                        .security, // Mengganti icon menjadi security untuk kesan aman
-                    size: 64,
-                    color: colorScheme.primary,
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Hubungkan WhatsApp',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // UPDATED: Deskripsi yang lebih meyakinkan
-                  Container(
-                    padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: AppSpacing.md),
+                Center(
+                  child: Container(
+                    width: 72,
+                    height: 72,
                     decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest.withValues(
-                        alpha: 0.5,
+                      gradient: LinearGradient(
+                        colors: [
+                          colors.heroGradientStart,
+                          colors.heroGradientEnd,
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
                     ),
-                    child: Column(
-                      children: [
-                        Text(
-                          'Mengapa kami butuh nomor ini?',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: colorScheme.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Tenang, privasi Anda aman. Nomor ini HANYA digunakan sebagai jembatan koneksi ke layanan Bot WAHA (Notifikasi & Auto-reply).',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            height: 1.5,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Kami tidak akan melakukan spam atau membagikan nomor Anda ke pihak ketiga.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
-                      ],
+                    child: Icon(
+                      Icons.chat_rounded,
+                      size: 34,
+                      color: colors.onHero,
                     ),
                   ),
-
-                  const SizedBox(height: 32),
-                  TextFormField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(
-                      labelText: 'Nomor WhatsApp',
-                      hintText: 'Contoh: 08123456789',
-                      prefixIcon: const Icon(Icons.phone),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: colorScheme.surface,
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Nomor tidak boleh kosong';
-                      }
-                      if (!PhoneNormalizer.isValid(
-                        PhoneNormalizer.normalize(value),
-                      )) {
-                        return 'Nomor WhatsApp tidak valid';
-                      }
-                      return null;
-                    },
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  'Hubungkan WhatsApp',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                    color: colorScheme.onSurface,
                   ),
-                  const SizedBox(height: 24),
-
-                  // Tombol Simpan
-                  FilledButton(
-                    onPressed: _loading ? null : _savePhoneNumber,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Catat transaksi langsung dari chat WhatsApp Bot Duwitku.',
+                  style: AppTypography.caption(
+                    context,
+                    color: colors.subtleText,
+                  ).copyWith(fontSize: 13),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                DuwitkuCard(
+                  color: colorScheme.primaryContainer.withValues(alpha: 0.35),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.shield_outlined,
+                        color: colorScheme.primary,
+                        size: 22,
                       ),
-                    ),
-                    child: _loading
-                        ? SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colorScheme.onPrimary,
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Privasi Anda aman',
+                              style: AppTypography.cardTitle(
+                                context,
+                                color: colorScheme.primary,
+                              ),
                             ),
-                          )
-                        : const Text(
-                            'Simpan & Lanjutkan',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Nomor ini hanya digunakan sebagai jembatan koneksi ke layanan Bot WAHA (notifikasi & auto-reply). Kami tidak melakukan spam atau membagikan nomor Anda.',
+                              style: AppTypography.caption(
+                                context,
+                                color: colorScheme.onSurfaceVariant,
+                              ).copyWith(height: 1.45),
                             ),
-                          ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-
-                  const SizedBox(height: 16),
-
-                  // NEW: Tombol Lewati
-                  TextButton(
-                    onPressed: _loading ? null : _skipStep,
-                    child: Text(
-                      'Lewati untuk sekarang',
-                      style: TextStyle(color: colorScheme.secondary),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                DuwitkuCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        controller: _phoneController,
+                        enabled: !_loading,
+                        keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(
+                          labelText: 'Nomor WhatsApp',
+                          hintText: 'Contoh: 08123456789',
+                          helperText: 'Format otomatis dinormalisasi ke 628...',
+                          prefixIcon: Icon(Icons.phone_outlined),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Nomor tidak boleh kosong';
+                          }
+                          if (!PhoneNormalizer.isValid(
+                            PhoneNormalizer.normalize(value),
+                          )) {
+                            return 'Nomor WhatsApp tidak valid';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      FilledButton(
+                        onPressed: _loading ? null : _savePhoneNumber,
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppSpacing.md + 2,
+                          ),
+                        ),
+                        child: _loading
+                            ? SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: colorScheme.onPrimary,
+                                ),
+                              )
+                            : const Text('Simpan & Lanjutkan'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextButton(
+                  onPressed: _loading ? null : _skipStep,
+                  child: Text(
+                    'Lewati untuk sekarang',
+                    style: TextStyle(
+                      color: colors.subtleText,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

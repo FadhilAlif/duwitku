@@ -1,12 +1,15 @@
+import 'package:duwitku/data/services/camera_controller.dart';
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:duwitku/data/services/camera_controller.dart';
+import 'widgets/camera_bottom_controls_widget.dart';
+import 'widgets/camera_error_widget.dart';
+import 'widgets/camera_permission_widget.dart';
 import 'widgets/camera_preview_widget.dart';
 import 'widgets/camera_top_controls_widget.dart';
-import 'widgets/camera_bottom_controls_widget.dart';
-import 'widgets/camera_permission_widget.dart';
-import 'widgets/camera_error_widget.dart';
 
 class ScanStrukScreen extends StatefulWidget {
   const ScanStrukScreen({super.key});
@@ -39,11 +42,9 @@ class _ScanStrukScreenState extends State<ScanStrukScreen>
       case AppLifecycleState.inactive:
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
-        // Pause camera when app goes to background
         _cameraNotifier.pauseCamera();
         break;
       case AppLifecycleState.resumed:
-        // Resume camera when app comes back to foreground
         if (mounted && _cameraNotifier.state.isInitialized) {
           _cameraNotifier.resumeCamera();
         }
@@ -64,7 +65,6 @@ class _ScanStrukScreenState extends State<ScanStrukScreen>
     try {
       await _cameraNotifier.initializeCamera();
     } catch (e) {
-      // Error already handled in CameraNotifier
       debugPrint('Camera initialization error: $e');
     }
   }
@@ -86,9 +86,8 @@ class _ScanStrukScreenState extends State<ScanStrukScreen>
   void _navigateToPreview(String imagePath) {
     if (!mounted) return;
 
-    _cameraNotifier.pauseCamera(); // Pause camera before navigating
+    _cameraNotifier.pauseCamera();
     context.push('/scan_struk/preview', extra: imagePath).then((_) {
-      // Resume camera when coming back (only if still mounted)
       if (mounted && !_cameraNotifier.isDisposed) {
         _cameraNotifier.resumeCamera();
       }
@@ -114,17 +113,18 @@ class _ScanStrukScreenState extends State<ScanStrukScreen>
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.duwitkuColors;
     final state = _cameraNotifier.state;
     final cameraController = _cameraNotifier.cameraController;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: colorScheme.scrim,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Camera Preview or Status Screens
           if (state.isLoading)
-            const Center(child: CircularProgressIndicator(color: Colors.white))
+            Center(child: CircularProgressIndicator(color: colors.onHero))
           else if (!state.hasPermission)
             CameraPermissionWidget(
               isPermanentlyDenied: state.isPermanentlyDenied,
@@ -136,18 +136,15 @@ class _ScanStrukScreenState extends State<ScanStrukScreen>
               onRetry: _initializeCamera,
             )
           else if (state.isInitialized && cameraController != null)
-            // Proper camera preview with correct aspect ratio
             Center(
               child: CameraPreviewWidget(cameraController: cameraController),
             )
           else
-            const Center(child: CircularProgressIndicator(color: Colors.white)),
+            Center(child: CircularProgressIndicator(color: colors.onHero)),
 
-          // Gamification Overlay (Guide Box & Text)
           if (state.isInitialized && cameraController != null)
             _buildCameraOverlay(context),
 
-          // Top Controls
           if (state.isInitialized && cameraController != null)
             Positioned(
               top: 0,
@@ -162,7 +159,6 @@ class _ScanStrukScreenState extends State<ScanStrukScreen>
               ),
             ),
 
-          // Bottom Controls
           if (state.isInitialized && cameraController != null)
             Positioned(
               bottom: 0,
@@ -176,32 +172,34 @@ class _ScanStrukScreenState extends State<ScanStrukScreen>
               ),
             ),
 
-          // Error Snackbar
           if (state.errorMessage != null && state.isInitialized)
             Positioned(
               bottom: 150,
-              left: 16,
-              right: 16,
+              left: AppSpacing.lg,
+              right: AppSpacing.lg,
               child: Material(
-                color: Colors.transparent,
+                color: colorScheme.surface.withAlpha(0),
                 child: Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: Colors.red,
-                    borderRadius: BorderRadius.circular(8),
+                    color: colorScheme.error,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.error, color: Colors.white),
-                      const SizedBox(width: 12),
+                      Icon(Icons.error_outline, color: colorScheme.onError),
+                      const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Text(
                           state.errorMessage!,
-                          style: const TextStyle(color: Colors.white),
+                          style: AppTypography.caption(
+                            context,
+                            color: colorScheme.onError,
+                          ).copyWith(fontSize: 13),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close, color: Colors.white),
+                        icon: Icon(Icons.close, color: colorScheme.onError),
                         onPressed: _cameraNotifier.clearError,
                       ),
                     ],
@@ -215,38 +213,45 @@ class _ScanStrukScreenState extends State<ScanStrukScreen>
   }
 
   Widget _buildCameraOverlay(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.duwitkuColors;
+
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Darkened Background with Cutout
-        CustomPaint(painter: ScannerOverlayPainter()),
-        // Guide Text and Corners
+        CustomPaint(
+          painter: ScannerOverlayPainter(
+            scrimColor: colorScheme.scrim.withValues(alpha: 0.55),
+            cornerColor: colors.heroGradientEnd,
+          ),
+        ),
         SafeArea(
           child: Column(
             children: [
-              const SizedBox(height: 100), // Space from top controls
+              const SizedBox(height: 92),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.sm,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  "Posisikan struk dalam bingkai",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                  color: colorScheme.scrim.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                  border: Border.all(
+                    color: colors.onHero.withValues(alpha: 0.2),
                   ),
+                ),
+                child: Text(
+                  'Posisikan struk dalam bingkai',
+                  style: AppTypography.caption(
+                    context,
+                    color: colors.onHero,
+                  ).copyWith(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
               ),
               const Spacer(),
-              // Space for the scanning area is handled by the Painter
               const Spacer(),
-              const SizedBox(height: 180), // Space for bottom controls
+              const SizedBox(height: 180),
             ],
           ),
         ),
@@ -256,23 +261,26 @@ class _ScanStrukScreenState extends State<ScanStrukScreen>
 }
 
 class ScannerOverlayPainter extends CustomPainter {
+  const ScannerOverlayPainter({
+    required this.scrimColor,
+    required this.cornerColor,
+  });
+
+  final Color scrimColor;
+  final Color cornerColor;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.black.withValues(alpha: 0.5);
+    final paint = Paint()..color = scrimColor;
 
-    // Define the scanning area
     final scanWidth = size.width * 0.85;
     final scanHeight = size.height * 0.6;
     final scanRect = Rect.fromCenter(
-      center: Offset(
-        size.width / 2,
-        size.height / 2 - 40,
-      ), // Slight offset upwards
+      center: Offset(size.width / 2, size.height / 2 - 40),
       width: scanWidth,
       height: scanHeight,
     );
 
-    // Draw the darkened background with a hole
     canvas.drawPath(
       Path.combine(
         PathOperation.difference,
@@ -284,14 +292,13 @@ class ScannerOverlayPainter extends CustomPainter {
       paint,
     );
 
-    // Draw the corner borders
     final borderPaint = Paint()
-      ..color = Colors.greenAccent
+      ..color = cornerColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.0
+      ..strokeWidth = 3.5
       ..strokeCap = StrokeCap.round;
 
-    final cornerLength = 40.0;
+    const cornerLength = 40.0;
 
     // Top Left
     canvas.drawPath(
@@ -331,5 +338,7 @@ class ScannerOverlayPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant ScannerOverlayPainter oldDelegate) =>
+      oldDelegate.scrimColor != scrimColor ||
+      oldDelegate.cornerColor != cornerColor;
 }
