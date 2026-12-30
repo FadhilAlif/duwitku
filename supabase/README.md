@@ -59,3 +59,37 @@ Hasil yang diharapkan: 5 baris fungsi (`create_transaction_atomic`, `create_tran
 
 ## Catatan Pengujian `duwitku-bot` di Staging
 Jika suatu saat Anda menjalankan instance `duwitku-bot` terhadap Supabase Staging, periksa nilai `defaultCategoryIncome` (`28`) dan `defaultCategoryExpense` (`29`) di `index.js` bot agar cocok dengan ID kategori hasil seed di staging.
+
+---
+
+## Supabase Edge Functions (Gemini AI Proxy)
+
+Seluruh pemanggilan Google Gemini API dipindahkan dari aplikasi Flutter ke Edge Functions agar **`GEMINI_API_KEY` tidak lagi dibundel di APK** (`BR-13`).
+
+| Fungsi | Path | Kegunaan |
+|--------|------|----------|
+| `analyze-receipt` | `/functions/v1/analyze-receipt` | OCR & ekstraksi transaksi dari foto struk |
+| `analyze-voice` | `/functions/v1/analyze-voice` | Ekstraksi transaksi dari transkrip suara |
+| `ai-chat` | `/functions/v1/ai-chat` | Asisten chat keuangan AI (siap dipakai di P3) |
+
+### Setup Secret & Deploy via Supabase CLI
+
+```bash
+# 1. Login & link ke project Supabase (staging atau production)
+supabase login
+supabase link --project-ref <YOUR_PROJECT_REF>
+
+# 2. Simpan API key Gemini sebagai secret di server (JANGAN masukkan ke .env client)
+supabase secrets set GEMINI_API_KEY=<YOUR_GEMINI_API_KEY>
+
+# Opsional: override model default (default: gemini-2.5-flash)
+# supabase secrets set GEMINI_MODEL=gemini-2.5-flash
+
+# 3. Deploy ketiga Edge Functions
+supabase functions deploy analyze-receipt
+supabase functions deploy analyze-voice
+supabase functions deploy ai-chat
+```
+
+Semua fungsi secara otomatis memverifikasi JWT pengguna (`Authorization: Bearer <supabase_jwt>`), memuat kategori & dompet aktif menggunakan RLS pengguna tersebut, dan mengembalikan format error standar `{ "success": false, "code", "message", "errors" }`.
+
