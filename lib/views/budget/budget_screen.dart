@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart';
+import 'package:duwitku/domain/use_cases/budget_calculator.dart';
 import 'package:duwitku/models/budget.dart';
 import 'package:duwitku/models/category.dart';
 import 'package:duwitku/models/transaction.dart' as t;
@@ -37,12 +39,10 @@ class _MonthSelector extends ConsumerWidget {
 
     // Calculate days remaining in selected month
     final now = DateTime.now();
-    final lastDayOfMonth = DateTime(
-      selectedMonth.year,
-      selectedMonth.month + 1,
-      0,
+    final daysRemaining = BudgetCalculator.daysRemaining(
+      endDate: BudgetCalculator.lastDayOfMonth(selectedMonth),
+      today: now,
     );
-    final daysRemaining = lastDayOfMonth.difference(now).inDays;
     final isCurrentMonth =
         selectedMonth.year == now.year && selectedMonth.month == now.month;
 
@@ -212,7 +212,8 @@ class _BudgetList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final categoryMap = {for (var c in categories) c.id: c};
-    budgets.sort((a, b) => b.id.compareTo(a.id));
+    // Salin sebelum sort: list milik provider tidak boleh dimutasi di build().
+    final budgets = [...this.budgets]..sort((a, b) => b.id.compareTo(a.id));
 
     double totalLimit = budgets.fold(0.0, (sum, b) => sum + b.amountLimit);
     double totalSpent = 0;
@@ -711,7 +712,11 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
       // Deferring this to build method where categories are available
     }
     _amountController = TextEditingController(
-      text: _isEditMode ? widget.budget!.amountLimit.toStringAsFixed(0) : '',
+      text: _isEditMode
+          ? NumberFormat.decimalPattern(
+              'id_ID',
+            ).format(widget.budget!.amountLimit.round())
+          : '',
     );
   }
 
@@ -725,10 +730,24 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    if (_isLoading) return; // BR-11
+    if (_selectedCategory == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pilih kategori terlebih dahulu.')),
+      );
+      return;
+    }
 
     final amount =
         double.tryParse(_amountController.text.replaceAll('.', '')) ?? 0.0;
+    if (amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Batas anggaran harus lebih dari nol.')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
     final repo = ref.read(budgetRepositoryProvider);
     final selectedMonth = ref.read(budgetMonthProvider);
 
@@ -744,13 +763,6 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
         );
         await repo.updateBudget(updatedBudget);
       } else {
-        if (_selectedCategory == null) {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Pilih kategori terlebih dahulu.')),
-          );
-          return;
-        }
         final newBudget = Budget(
           id: 0,
           userId: '',
@@ -780,7 +792,11 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus Budget'),
-        content: const Text('Apakah Anda yakin ingin menghapus budget ini?'),
+        content: Text(
+          _selectedCategory == null
+              ? 'Apakah Anda yakin ingin menghapus budget ini?'
+              : 'Hapus budget kategori "${_selectedCategory!.name}"?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx, rootNavigator: true).pop(false),
@@ -841,13 +857,19 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
                         data: (budgets) {
                           // In edit mode, pre-select the category
                           if (_isEditMode && _selectedCategory == null) {
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              setState(() {
-                                _selectedCategory = categories.firstWhere(
-                                  (c) => c.id == widget.budget!.categoryId,
-                                );
+                            final initialCat = categories.firstWhereOrNull(
+                              (c) => c.id == widget.budget!.categoryId,
+                            );
+                            if (initialCat != null) {
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (!mounted || _selectedCategory != null) {
+                                  return;
+                                }
+                                setState(() {
+                                  _selectedCategory = initialCat;
+                                });
                               });
-                            });
+                            }
                           }
 
                           final budgetedCategoryIds = budgets
@@ -908,9 +930,15 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
                         prefixText: 'Rp ',
                         border: OutlineInputBorder(),
                       ),
-                      validator: (v) => (v == null || v.isEmpty || v == '0')
-                          ? 'Jumlah tidak boleh nol'
-                          : null,
+                      validator: (v) {
+                        final parsed = double.tryParse(
+                          (v ?? '').replaceAll('.', ''),
+                        );
+                        if (parsed == null || parsed <= 0) {
+                          return 'Jumlah tidak boleh nol';
+                        }
+                        return null;
+                      },
                     ),
                   ],
                 ),

@@ -75,6 +75,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
   }
 
   Future<void> _saveTransactions() async {
+    if (_isSaving) return; // BR-11: anti double-submit
     if (!_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
 
@@ -88,7 +89,7 @@ class _ReceiptReviewScreenState extends ConsumerState<ReceiptReviewScreen> {
     setState(() => _isSaving = true);
 
     try {
-      final userId = 'placeholder'; // Will be set by repository
+      const userId = 'placeholder'; // Will be set by repository
 
       // Combine selected date with selected time
       final transactionDateTime = DateTime(

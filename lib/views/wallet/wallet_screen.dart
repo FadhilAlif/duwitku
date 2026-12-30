@@ -1,6 +1,7 @@
+import 'package:duwitku/domain/use_cases/wallet_assets_calculator.dart';
 import 'package:duwitku/models/transaction.dart';
 import 'package:duwitku/models/wallet.dart';
-import 'package:duwitku/providers/transaction_provider.dart';
+import 'package:duwitku/providers/home_provider.dart';
 import 'package:duwitku/providers/ui_provider.dart';
 import 'package:duwitku/providers/wallet_provider.dart';
 import 'package:flutter/material.dart';
@@ -35,10 +36,8 @@ class WalletScreen extends ConsumerWidget {
         },
         child: walletsAsync.when(
           data: (wallets) {
-            final totalBalance = wallets.fold<double>(
-              0,
-              (sum, wallet) => sum + wallet.initialBalance,
-            );
+            final totalBalance =
+                WalletAssetsCalculator.calculateTotalActiveAssets(wallets);
 
             if (wallets.isEmpty) {
               return const _EmptyWalletState();
@@ -549,7 +548,7 @@ class _MonthlyChangeIndicator extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final transactionsAsync = ref.watch(filteredTransactionsStreamProvider);
+    final transactionsAsync = ref.watch(currentMonthTransactionsProvider);
 
     return transactionsAsync.when(
       data: (transactions) {

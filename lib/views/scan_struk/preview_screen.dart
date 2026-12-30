@@ -1,10 +1,10 @@
+import 'dart:async';
 import 'dart:io';
-import 'package:duwitku/models/receipt_item.dart';
 import 'package:duwitku/providers/gemini_provider.dart';
 import 'package:duwitku/providers/wallet_provider.dart';
-import 'package:duwitku/views/scan_struk/receipt_review_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class PreviewScreen extends ConsumerStatefulWidget {
   final String imagePath;
@@ -20,6 +20,7 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
   String _loadingStatus = '';
 
   Future<void> _processReceipt() async {
+    if (_isLoading) return; // BR-11: anti double-submit
     setState(() {
       _isLoading = true;
       _loadingStatus = 'Menganalisis struk...';
@@ -29,30 +30,44 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
       final file = File(widget.imagePath);
       final receiptService = ref.read(receiptServiceProvider);
 
-      // Fetch wallets to pass to service for AI context
+      // 1. Fetch wallets untuk konteks AI dan jalankan OCR lebih dulu (BR-13)
       final wallets = await ref.read(walletsStreamProvider.future);
-
-      // Execute upload and analysis in parallel for efficiency
-      final results = await Future.wait([
-        receiptService.uploadReceiptImage(file),
-        receiptService.analyzeReceipt(file, wallets),
-      ]);
-
-      final imageUrl = results[0] as String;
-      final items = results[1] as List<ReceiptItem>;
+      final items = await receiptService.analyzeReceipt(file, wallets);
 
       if (!mounted) return;
+      if (items.isEmpty) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Tidak ada item transaksi yang terdeteksi pada struk.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      // 2. Unggah foto struk hanya setelah OCR berhasil (hindari file yatim)
+      setState(() {
+        _loadingStatus = 'Mengunggah foto struk...';
+      });
+      final imageUrl = await receiptService.uploadReceiptImage(file);
+
+      if (!mounted) {
+        unawaited(receiptService.deleteReceiptImageByUrl(imageUrl));
+        return;
+      }
+
       setState(() {
         _isLoading = false;
       });
 
-      // 3. Navigate to Review
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              ReceiptReviewScreen(items: items, imageUrl: imageUrl),
-        ),
+      // 3. Navigasi ke halaman review via GoRouter
+      context.push(
+        '/receipt_review',
+        extra: {'items': items, 'imageUrl': imageUrl},
       );
     } catch (e) {
       if (mounted) {
@@ -111,9 +126,7 @@ class _PreviewScreenState extends ConsumerState<PreviewScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       ElevatedButton.icon(
-                        onPressed: _isLoading
-                            ? null
-                            : () => Navigator.pop(context),
+                        onPressed: _isLoading ? null : () => context.pop(),
                         icon: const Icon(Icons.refresh),
                         label: const Text('Ambil Ulang'),
                         style: ElevatedButton.styleFrom(

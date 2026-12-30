@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../controllers/camera_controller.dart';
 import 'widgets/camera_preview_widget.dart';
@@ -6,7 +7,6 @@ import 'widgets/camera_top_controls_widget.dart';
 import 'widgets/camera_bottom_controls_widget.dart';
 import 'widgets/camera_permission_widget.dart';
 import 'widgets/camera_error_widget.dart';
-import 'preview_screen.dart';
 
 class ScanStrukScreen extends StatefulWidget {
   const ScanStrukScreen({super.key});
@@ -87,12 +87,7 @@ class _ScanStrukScreenState extends State<ScanStrukScreen>
     if (!mounted) return;
 
     _cameraNotifier.pauseCamera(); // Pause camera before navigating
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => PreviewScreen(imagePath: imagePath),
-      ),
-    ).then((_) {
+    context.push('/scan_struk/preview', extra: imagePath).then((_) {
       // Resume camera when coming back (only if still mounted)
       if (mounted && !_cameraNotifier.isDisposed) {
         _cameraNotifier.resumeCamera();
@@ -162,7 +157,7 @@ class _ScanStrukScreenState extends State<ScanStrukScreen>
                 child: CameraTopControlsWidget(
                   isFlashOn: state.isFlashOn,
                   onFlashToggle: _cameraNotifier.toggleFlash,
-                  onClose: () => Navigator.pop(context),
+                  onClose: () => context.pop(),
                 ),
               ),
             ),

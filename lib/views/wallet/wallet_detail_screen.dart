@@ -3,23 +3,41 @@ import 'package:duwitku/models/transaction.dart' as t;
 import 'package:duwitku/models/wallet.dart';
 import 'package:duwitku/providers/category_provider.dart';
 import 'package:duwitku/providers/transaction_provider.dart';
+import 'package:duwitku/providers/wallet_provider.dart';
+import 'package:duwitku/views/transaction/widgets/transaction_list_item.dart';
 import 'package:duwitku/utils/export_helper.dart';
-import 'package:duwitku/utils/icon_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:go_router/go_router.dart';
+import 'package:collection/collection.dart';
 import 'package:grouped_list/grouped_list.dart';
 import 'package:intl/intl.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class WalletDetailScreen extends ConsumerWidget {
-  final Wallet wallet;
+  /// Snapshot awal dari navigasi; data terkini selalu diambil dari
+  /// [walletsStreamProvider] berdasarkan `initialWallet.id` agar saldo reaktif.
+  final Wallet initialWallet;
 
-  const WalletDetailScreen({super.key, required this.wallet});
+  const WalletDetailScreen({super.key, required Wallet wallet})
+    : initialWallet = wallet;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final walletsAsync = ref.watch(walletsStreamProvider);
+    final wallets = walletsAsync.asData?.value;
+    final Wallet? liveWallet = wallets == null
+        ? initialWallet
+        : wallets.firstWhereOrNull((w) => w.id == initialWallet.id);
+
+    if (liveWallet == null) {
+      // Dompet sudah dihapus dari tempat lain.
+      return Scaffold(
+        appBar: AppBar(title: Text(initialWallet.name)),
+        body: const Center(child: Text('Dompet tidak ditemukan.')),
+      );
+    }
+    final wallet = liveWallet;
+
     final transactionsAsync = ref.watch(
       walletTransactionsStreamProvider(wallet.id),
     );
@@ -194,7 +212,7 @@ class _WalletTransactionList extends StatelessWidget {
       groupSeparatorBuilder: (DateTime date) => _ListHeader(date: date),
       itemBuilder: (context, trx) {
         final category = categoryMap[trx.categoryId];
-        return _TransactionListItem(
+        return TransactionListItem(
           transaction: trx,
           category: category,
           wallet: wallet,
@@ -203,195 +221,6 @@ class _WalletTransactionList extends StatelessWidget {
       order: GroupedListOrder.DESC,
       useStickyGroupSeparators: true,
       floatingHeader: true,
-    );
-  }
-}
-
-class _TransactionListItem extends ConsumerWidget {
-  final t.Transaction transaction;
-  final Category? category;
-  final Wallet wallet;
-
-  const _TransactionListItem({
-    required this.transaction,
-    this.category,
-    required this.wallet,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final currencyFormatter = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
-    final isIncome = transaction.type == t.TransactionType.income;
-
-    return Slidable(
-      key: ValueKey(transaction.id),
-      startActionPane: ActionPane(
-        motion: const DrawerMotion(),
-        children: [
-          SlidableAction(
-            onPressed: (context) {
-              context.push('/transaction_form', extra: transaction);
-            },
-            backgroundColor: Colors.yellow.shade700,
-            foregroundColor: Colors.white,
-            icon: Icons.edit,
-            label: 'Ubah',
-          ),
-        ],
-      ),
-      endActionPane: ActionPane(
-        motion: const DrawerMotion(),
-        dismissible: DismissiblePane(
-          confirmDismiss: () async {
-            final confirm = await showDialog<bool>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('Hapus Transaksi'),
-                content: const Text(
-                  'Apakah Anda yakin ingin menghapus transaksi ini?',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    child: const Text('Batal'),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    child: const Text('Hapus'),
-                  ),
-                ],
-              ),
-            );
-            return confirm ?? false;
-          },
-          onDismissed: () async {
-            try {
-              await ref
-                  .read(transactionRepositoryProvider)
-                  .deleteTransaction(transaction.id);
-            } catch (e) {
-              // Error handling
-            }
-          },
-        ),
-        children: [
-          SlidableAction(
-            onPressed: (context) async {
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Hapus Transaksi'),
-                  content: const Text(
-                    'Apakah Anda yakin ingin menghapus transaksi ini?',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      child: const Text('Batal'),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      child: const Text('Hapus'),
-                    ),
-                  ],
-                ),
-              );
-
-              if (confirm == true) {
-                try {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Menghapus transaksi...'),
-                        duration: Duration(seconds: 1),
-                      ),
-                    );
-                  }
-
-                  await ref
-                      .read(transactionRepositoryProvider)
-                      .deleteTransaction(transaction.id);
-
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Transaksi berhasil dihapus'),
-                        duration: Duration(seconds: 2),
-                        backgroundColor: Colors.green,
-                      ),
-                    );
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Gagal menghapus transaksi: $e'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                  }
-                }
-              }
-            },
-            backgroundColor: Colors.red,
-            foregroundColor: Colors.white,
-            icon: Icons.delete,
-            label: 'Hapus',
-          ),
-        ],
-      ),
-      child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: ListTile(
-          leading: CircleAvatar(
-            backgroundColor: isIncome
-                ? Colors.green.withAlpha(50)
-                : Colors.red.withAlpha(50),
-            child: Icon(
-              IconHelper.getIcon(category?.iconName),
-              color: isIncome ? Colors.green : Colors.red,
-              size: 20,
-            ),
-          ),
-          title: Text(
-            transaction.description ?? category?.name ?? 'T/A',
-            style: const TextStyle(fontWeight: FontWeight.w500),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(category?.name ?? 'Tanpa Kategori'),
-              Row(
-                children: [
-                  Icon(
-                    _getWalletIcon(wallet.type),
-                    size: 12,
-                    color: Colors.grey,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    wallet.name,
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          trailing: Text(
-            '${isIncome ? '+' : '-'} ${currencyFormatter.format(transaction.amount)}',
-            style: TextStyle(
-              color: isIncome ? Colors.green : Colors.red,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

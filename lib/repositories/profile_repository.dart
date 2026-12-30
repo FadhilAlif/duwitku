@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:duwitku/models/user_profile.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -13,7 +14,10 @@ class ProfileRepository {
           .from('profiles')
           .select()
           .eq('id', userId)
-          .single();
+          .maybeSingle();
+      if (response == null) {
+        throw Exception('Profil tidak ditemukan');
+      }
       return UserProfile.fromJson(response);
     } catch (e) {
       throw Exception('Gagal mengambil profil: $e');
@@ -73,7 +77,8 @@ class ProfileRepository {
         .from('profiles')
         .stream(primaryKey: ['id'])
         .eq('id', userId)
-        .where((data) => data.isNotEmpty)
-        .map((data) => UserProfile.fromJson(data.first));
+        .map((data) => data.firstOrNull)
+        .where((row) => row != null)
+        .map((row) => UserProfile.fromJson(row!));
   }
 }

@@ -1,5 +1,7 @@
 import 'package:duwitku/core/providers/auth_provider.dart';
+import 'package:duwitku/core/utils/phone_normalizer.dart';
 import 'package:duwitku/models/user_profile.dart';
+import 'package:duwitku/models/wallet.dart';
 import 'package:duwitku/providers/profile_provider.dart';
 import 'package:duwitku/providers/wallet_provider.dart';
 import 'package:flutter/material.dart';
@@ -41,7 +43,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
   }
 
-  Future<void> _saveProfile(String userId) async {
+  Future<void> _saveProfile(String userId, String? defaultWalletId) async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -49,12 +51,14 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     });
 
     try {
+      // BR-10: nomor WA wajib dinormalisasi ke format 628...
+      final phoneNumber = PhoneNormalizer.normalize(_phoneController.text);
       final repository = ref.read(profileRepositoryProvider);
       final updatedProfile = UserProfile(
         id: userId,
         displayName: _displayNameController.text.trim(),
-        phoneNumber: _phoneController.text.trim(),
-        defaultWalletId: _selectedDefaultWalletId,
+        phoneNumber: phoneNumber.isEmpty ? null : phoneNumber,
+        defaultWalletId: defaultWalletId,
       );
 
       await repository.updateProfile(updatedProfile);
@@ -98,6 +102,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           _initializeControllers(profile);
           final user = ref.watch(currentUserProvider);
           final userAvatarUrl = user?.userMetadata?['avatar_url'] as String?;
+          final activeWallets = (walletsAsync.asData?.value ?? const <Wallet>[])
+              .where((w) => w.isActive)
+              .toList();
+          final validDefaultWalletId =
+              activeWallets.any((w) => w.id == _selectedDefaultWalletId)
+              ? _selectedDefaultWalletId
+              : null;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
@@ -165,42 +176,30 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       border: OutlineInputBorder(),
                     ),
                     keyboardType: TextInputType.phone,
+                    validator: (value) {
+                      final normalized = PhoneNormalizer.normalize(value ?? '');
+                      if (normalized.isEmpty) return null; // opsional
+                      if (!PhoneNormalizer.isValid(normalized)) {
+                        return 'Nomor WhatsApp tidak valid';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 16),
-                  if (walletsAsync.asData?.value.isNotEmpty ?? false)
+                  if (activeWallets.isNotEmpty)
                     DropdownButtonFormField<String>(
-                      // value: _selectedDefaultWalletId,
+                      key: ValueKey(validDefaultWalletId),
                       decoration: const InputDecoration(
                         labelText: 'Dompet Utama (Default)',
                         prefixIcon: Icon(Icons.account_balance_wallet_outlined),
                         border: OutlineInputBorder(),
                       ),
 
-                      // Use value instead of initialValue for controlled state if needed,
-                      // but 'value' is deprecated for initial state.
-                      // However, for dynamic updates, we often need 'value'.
-                      // The warning says: "Use initialValue instead. This will set the initial value for the form field."
-                      // If we want to control it, we should look at the migration guide.
-                      // For now, let's ignore it or suppress it if we need controlled input.
-                      // Actually, let's switch to the property 'value' if it's a controlled component which it is.
-                      // It seems the linter is complaining about mixing or specific usage.
-                      // Wait, 'value' is NOT deprecated on DropdownButton, but it IS on DropdownButtonFormField in newer Flutter versions if used as initial?
-                      // Let's check the exact warning: "'value' is deprecated... Use initialValue instead."
-                      // If I use initialValue, I can't update it dynamically via setState easily without a controller?
-                      // DropdownButtonFormField doesn't have a controller.
-                      // The standard way to control a DropdownButtonFormField is indeed 'value'.
-                      // If I remove 'value' and use 'initialValue', it won't update on setState.
-                      // Let's try using `value` property but suppress warning or accept it for now as it's a pre-deprecation.
-                      // BUT the user wants to FIX it.
-
-                      // The fix for DropdownButtonFormField when you want to control it:
-                      // Actually, the deprecation message might be misleading or I am misinterpreting.
-                      // "Use initialValue instead. This will set the initial value for the form field."
-                      // If I am using it as a controlled field (which I am, via setState), 'value' is the correct property.
-                      // If I am using it as an uncontrolled field, 'initialValue' is correct.
-                      // Let's try to use 'value' and see if I can simply ignore it or if there is a better way.
-                      initialValue: _selectedDefaultWalletId,
-                      items: walletsAsync.asData!.value.map((wallet) {
+                      // Field menyimpan state-nya sendiri; initialValue hanya dipakai
+                      // saat pertama dibangun dan harus ada di daftar item (dompet
+                      // default yang sudah dihapus/nonaktif dianggap tidak ada).
+                      initialValue: validDefaultWalletId,
+                      items: activeWallets.map((wallet) {
                         return DropdownMenuItem(
                           value: wallet.id,
                           child: Text(wallet.name),
@@ -216,7 +215,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   FilledButton(
                     onPressed: _isLoading
                         ? null
-                        : () => _saveProfile(profile.id),
+                        : () => _saveProfile(profile.id, validDefaultWalletId),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),

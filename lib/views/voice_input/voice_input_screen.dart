@@ -13,12 +13,20 @@ class VoiceInputScreen extends ConsumerStatefulWidget {
   ConsumerState<VoiceInputScreen> createState() => _VoiceInputScreenState();
 }
 
+enum _VoiceStatus { idle, listening, processing }
+
 class _VoiceInputScreenState extends ConsumerState<VoiceInputScreen> {
-  late stt.SpeechToText _speech;
-  bool _isListening = false;
-  String _text = 'Tekan tombol mikrofon dan mulai bicara...';
-  bool _isProcessing = false;
+  static const _placeholder = 'Tekan tombol mikrofon dan mulai bicara...';
+
+  late final stt.SpeechToText _speech;
+  _VoiceStatus _status = _VoiceStatus.idle;
+  String _transcript = '';
+  String? _errorMessage;
   bool _hasSpeech = false;
+
+  bool get _isListening => _status == _VoiceStatus.listening;
+  bool get _isProcessing => _status == _VoiceStatus.processing;
+  bool get _hasTranscript => _transcript.trim().isNotEmpty;
 
   @override
   void initState() {
@@ -29,97 +37,97 @@ class _VoiceInputScreenState extends ConsumerState<VoiceInputScreen> {
 
   @override
   void dispose() {
-    // Ensure speech recognition is stopped when leaving the screen
-    if (_isListening) {
-      _speech.stop();
+    // Hentikan pengenalan suara saat meninggalkan layar.
+    if (_hasSpeech) {
+      _speech.cancel();
     }
     super.dispose();
   }
 
   Future<void> _initSpeech() async {
     try {
-      bool available = await _speech.initialize(
+      final available = await _speech.initialize(
         onStatus: (status) {
-          if (status == 'notListening' && _isListening) {
-            setState(() => _isListening = false);
+          if (!mounted) return;
+          if ((status == 'notListening' || status == 'done') && _isListening) {
+            setState(() => _status = _VoiceStatus.idle);
           }
         },
         onError: (error) {
+          if (!mounted) return;
           setState(() {
-            _isListening = false;
-            if (error.errorMsg != 'error_speech_timeout') {
-              _text = 'Error: ${error.errorMsg}';
+            if (_isListening) _status = _VoiceStatus.idle;
+            if (error.errorMsg != 'error_speech_timeout' &&
+                error.errorMsg != 'error_no_match') {
+              _errorMessage = 'Error: ${error.errorMsg}';
             }
           });
         },
       );
-      if (mounted) {
-        setState(() {
-          _hasSpeech = available;
-        });
-      }
+      if (!mounted) return;
+      setState(() => _hasSpeech = available);
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _text = 'Gagal inisialisasi suara: $e';
-        });
-      }
+      if (!mounted) return;
+      setState(() => _errorMessage = 'Gagal inisialisasi suara: $e');
     }
   }
 
-  void _toggleListening() async {
+  Future<void> _toggleListening() async {
+    if (_isProcessing) return;
+
     if (_isListening) {
-      _speech.stop();
-      setState(() => _isListening = false);
-    } else {
-      if (!_hasSpeech) {
-        await _initSpeech();
-        if (!_hasSpeech) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Fitur suara tidak tersedia')),
-            );
-          }
-          return;
-        }
-      }
-
-      setState(() {
-        _isListening = true;
-        _text = ''; // Clear previous text
-      });
-
-      _speech.listen(
-        onResult: (val) {
-          setState(() {
-            _text = val.recognizedWords;
-          });
-        },
-        localeId: 'id_ID',
-        listenOptions: stt.SpeechListenOptions(
-          partialResults: true,
-          cancelOnError: true,
-          listenMode: stt.ListenMode.confirmation,
-        ),
-        listenFor: const Duration(seconds: 30),
-        pauseFor: const Duration(seconds: 5),
-      );
+      await _speech.stop();
+      if (!mounted) return;
+      setState(() => _status = _VoiceStatus.idle);
+      return;
     }
+
+    if (!_hasSpeech) {
+      await _initSpeech();
+      if (!mounted) return;
+      if (!_hasSpeech) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Fitur suara tidak tersedia')),
+        );
+        return;
+      }
+    }
+
+    setState(() {
+      _status = _VoiceStatus.listening;
+      _transcript = '';
+      _errorMessage = null;
+    });
+
+    await _speech.listen(
+      onResult: (val) {
+        if (!mounted) return;
+        setState(() => _transcript = val.recognizedWords);
+      },
+      localeId: 'id_ID',
+      listenOptions: stt.SpeechListenOptions(
+        partialResults: true,
+        cancelOnError: true,
+        listenMode: stt.ListenMode.confirmation,
+      ),
+      listenFor: const Duration(seconds: 30),
+      pauseFor: const Duration(seconds: 5),
+    );
   }
 
   Future<void> _processTransaction() async {
-    if (_text.isEmpty || _text.startsWith('Tekan tombol')) {
+    if (_isProcessing) return; // BR-11
+    if (!_hasTranscript) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Mohon bicara terlebih dahulu')),
       );
       return;
     }
 
-    setState(() => _isProcessing = true);
-    if (_isListening) {
-      _speech.stop();
-      setState(() => _isListening = false);
-    }
+    final text = _transcript.trim();
+    if (_isListening) await _speech.stop();
+    if (!mounted) return;
+    setState(() => _status = _VoiceStatus.processing);
 
     try {
       final categories = await ref.read(categoriesStreamProvider.future);
@@ -128,26 +136,24 @@ class _VoiceInputScreenState extends ConsumerState<VoiceInputScreen> {
       final items = await ref
           .read(geminiServiceProvider)
           .analyzeTransactionFromText(
-            text: _text,
+            text: text,
             categories: categories,
             wallets: wallets,
           );
 
-      if (mounted) {
-        // Use push instead of pushReplacement to prevent provider disposal
-        context.push('/voice_input_review', extra: items);
-      }
+      if (!mounted) return;
+      // Use push instead of pushReplacement to prevent provider disposal
+      context.push('/voice_input_review', extra: items);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal memproses: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal memproses: $e'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
     } finally {
-      if (mounted) setState(() => _isProcessing = false);
+      if (mounted) setState(() => _status = _VoiceStatus.idle);
     }
   }
 
@@ -196,9 +202,13 @@ class _VoiceInputScreenState extends ConsumerState<VoiceInputScreen> {
                 ),
                 child: SingleChildScrollView(
                   child: Text(
-                    _text.isEmpty && _isListening ? 'Mendengarkan...' : _text,
+                    _hasTranscript
+                        ? _transcript
+                        : (_isListening
+                              ? 'Mendengarkan...'
+                              : (_errorMessage ?? _placeholder)),
                     style: theme.textTheme.bodyLarge?.copyWith(
-                      color: (_text.isEmpty || _text.startsWith('Tekan tombol'))
+                      color: !_hasTranscript
                           ? theme.colorScheme.onSurfaceVariant
                           : theme.colorScheme.onSurface,
                       fontSize: 18,
@@ -248,10 +258,7 @@ class _VoiceInputScreenState extends ConsumerState<VoiceInputScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed:
-                    (_text.isEmpty ||
-                        _text.startsWith('Tekan tombol') ||
-                        _isProcessing)
+                onPressed: (!_hasTranscript || _isProcessing)
                     ? null
                     : _processTransaction,
                 icon: _isProcessing

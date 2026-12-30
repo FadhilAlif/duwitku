@@ -1,3 +1,4 @@
+import 'package:duwitku/domain/use_cases/wallet_assets_calculator.dart';
 import 'package:duwitku/models/wallet.dart';
 import 'package:duwitku/models/wallet_group.dart';
 import 'package:duwitku/providers/wallet_group_provider.dart';
@@ -91,9 +92,8 @@ class _GroupCard extends ConsumerWidget {
         .cast<Wallet>()
         .toList();
 
-    final totalBalance = memberWallets.fold<double>(
-      0,
-      (sum, w) => sum + w.initialBalance,
+    final totalBalance = WalletAssetsCalculator.calculateTotalActiveAssets(
+      memberWallets,
     );
 
     return Padding(

@@ -14,7 +14,10 @@ final budgetRepositoryProvider = Provider<BudgetRepository>((ref) {
 class BudgetMonthNotifier extends Notifier<DateTime> {
   @override
   DateTime build() {
-    return DateTime.now();
+    // BR-16: reset bulan terpilih saat akun berganti.
+    ref.watch(currentUserIdProvider);
+    final now = DateTime.now();
+    return DateTime(now.year, now.month);
   }
 
   void setMonth(DateTime month) {

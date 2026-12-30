@@ -12,6 +12,7 @@ import 'package:duwitku/views/login/login_screen.dart';
 import 'package:duwitku/views/main_navigation/main_navigation_screen.dart';
 import 'package:duwitku/views/manage_categories/manage_categories_screen.dart';
 import 'package:duwitku/views/register/register_screen.dart';
+import 'package:duwitku/views/scan_struk/preview_screen.dart';
 import 'package:duwitku/views/scan_struk/receipt_review_screen.dart';
 import 'package:duwitku/views/scan_struk/scan_struk_screen.dart';
 import 'package:duwitku/views/splash/splash_screen.dart';
@@ -53,6 +54,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/scan_struk',
         builder: (context, state) => const ScanStrukScreen(),
+      ),
+      GoRoute(
+        path: '/scan_struk/preview',
+        builder: (context, state) {
+          final imagePath = state.extra as String;
+          return PreviewScreen(imagePath: imagePath);
+        },
       ),
       GoRoute(
         path: '/receipt_review',

@@ -1,4 +1,5 @@
 import 'package:duwitku/core/providers/auth_provider.dart';
+import 'package:duwitku/domain/use_cases/wallet_assets_calculator.dart';
 import 'package:duwitku/models/wallet.dart';
 import 'package:duwitku/models/wallet_transfer.dart';
 import 'package:duwitku/repositories/wallet_repository.dart';
@@ -31,11 +32,7 @@ final totalAssetsProvider = StreamProvider.autoDispose<double>((ref) {
 
   return walletsStream.when(
     data: (wallets) async* {
-      final totalAssets = wallets
-          .where((w) => w.isActive)
-          .fold(0.0, (sum, wallet) => sum + wallet.initialBalance);
-
-      yield totalAssets;
+      yield WalletAssetsCalculator.calculateTotalActiveAssets(wallets);
     },
     loading: () => Stream.value(0),
     error: (error, stack) => Stream.value(0),

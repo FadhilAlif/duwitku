@@ -1,4 +1,5 @@
 import 'package:duwitku/core/providers/auth_provider.dart';
+import 'package:duwitku/core/utils/phone_normalizer.dart';
 import 'package:duwitku/providers/profile_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,17 +31,7 @@ class _InputPhoneScreenState extends ConsumerState<InputPhoneScreen> {
     });
 
     try {
-      String phone = _phoneController.text.trim();
-      // Remove any non-digit characters (e.g., +, -, spaces)
-      phone = phone.replaceAll(RegExp(r'[^0-9]'), '');
-
-      // Format validation: 0812... -> 62812...
-      if (phone.startsWith('0')) {
-        phone = '62${phone.substring(1)}';
-      } else if (!phone.startsWith('62')) {
-        // If it doesn't start with 0 or 62, assume it's a local number without prefix
-        phone = '62$phone';
-      }
+      final phone = PhoneNormalizer.normalize(_phoneController.text);
 
       final user = ref.read(currentUserProvider);
       if (user == null) {
@@ -179,8 +170,10 @@ class _InputPhoneScreenState extends ConsumerState<InputPhoneScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Nomor tidak boleh kosong';
                       }
-                      if (value.length < 9) {
-                        return 'Nomor terlalu pendek';
+                      if (!PhoneNormalizer.isValid(
+                        PhoneNormalizer.normalize(value),
+                      )) {
+                        return 'Nomor WhatsApp tidak valid';
                       }
                       return null;
                     },
