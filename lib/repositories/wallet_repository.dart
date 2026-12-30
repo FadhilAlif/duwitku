@@ -1,8 +1,12 @@
 import 'package:duwitku/models/wallet.dart';
+import 'package:duwitku/models/wallet_transfer.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class WalletRepository {
-  final SupabaseClient _client = Supabase.instance.client;
+  final SupabaseClient _client;
+
+  WalletRepository({SupabaseClient? client})
+    : _client = client ?? Supabase.instance.client;
 
   Stream<List<Wallet>> getWalletsStream() {
     final userId = _client.auth.currentUser?.id;
@@ -16,6 +20,22 @@ class WalletRepository {
         .eq('user_id', userId)
         .order('created_at', ascending: true)
         .map((maps) => maps.map((map) => Wallet.fromJson(map)).toList());
+  }
+
+  Stream<List<WalletTransfer>> getTransfersStream() {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('Pengguna tidak terautentikasi');
+    }
+
+    return _client
+        .from('wallet_transfers')
+        .stream(primaryKey: ['id'])
+        .eq('user_id', userId)
+        .order('created_at', ascending: false)
+        .map(
+          (maps) => maps.map((map) => WalletTransfer.fromJson(map)).toList(),
+        );
   }
 
   Future<void> addWallet(Wallet wallet) async {
@@ -48,18 +68,25 @@ class WalletRepository {
     await _client.from('wallets').delete().eq('id', id);
   }
 
-  /// Transfer dana dari satu dompet ke dompet lainnya.
+  /// Transfer dana dari satu dompet ke dompet lainnya secara atomik via RPC.
   ///
   /// [fromWalletId] - ID dompet sumber (pengirim).
   /// [toWalletId] - ID dompet tujuan (penerima).
   /// [amount] - Jumlah dana yang ditransfer (harus > 0).
+  /// [note] - Catatan transfer opsional.
   ///
-  /// Throws [Exception] jika saldo tidak cukup atau wallet tidak ditemukan.
-  Future<void> transferFunds({
+  /// Throws [Exception] jika validasi gagal atau saldo tidak cukup.
+  Future<WalletTransfer> transferFunds({
     required String fromWalletId,
     required String toWalletId,
     required double amount,
+    String? note,
   }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('Pengguna tidak terautentikasi');
+    }
+
     if (amount <= 0) {
       throw Exception('Jumlah transfer harus lebih dari 0');
     }
@@ -68,40 +95,19 @@ class WalletRepository {
       throw Exception('Dompet asal dan tujuan tidak boleh sama');
     }
 
-    // 1. Fetch kedua wallet
-    final fromWalletResponse = await _client
-        .from('wallets')
-        .select()
-        .eq('id', fromWalletId)
-        .single();
+    final trimmedNote = note?.trim();
+    final response = await _client.rpc(
+      'transfer_funds_atomic',
+      params: {
+        'p_from_wallet_id': fromWalletId,
+        'p_to_wallet_id': toWalletId,
+        'p_amount': amount,
+        'p_note': (trimmedNote == null || trimmedNote.isEmpty)
+            ? null
+            : trimmedNote,
+      },
+    );
 
-    final toWalletResponse = await _client
-        .from('wallets')
-        .select()
-        .eq('id', toWalletId)
-        .single();
-
-    final fromBalance = (fromWalletResponse['initial_balance'] as num)
-        .toDouble();
-    final toBalance = (toWalletResponse['initial_balance'] as num).toDouble();
-
-    // 2. Validasi saldo cukup
-    if (fromBalance < amount) {
-      throw Exception(
-        'Saldo dompet tidak mencukupi. '
-        'Saldo saat ini: ${fromBalance.toStringAsFixed(0)}',
-      );
-    }
-
-    // 3. Update saldo kedua wallet
-    await _client
-        .from('wallets')
-        .update({'initial_balance': fromBalance - amount})
-        .eq('id', fromWalletId);
-
-    await _client
-        .from('wallets')
-        .update({'initial_balance': toBalance + amount})
-        .eq('id', toWalletId);
+    return WalletTransfer.fromJson(Map<String, dynamic>.from(response as Map));
   }
 }

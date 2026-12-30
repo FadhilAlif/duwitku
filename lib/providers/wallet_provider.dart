@@ -1,4 +1,5 @@
 import 'package:duwitku/models/wallet.dart';
+import 'package:duwitku/models/wallet_transfer.dart';
 import 'package:duwitku/repositories/wallet_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +11,12 @@ final walletsStreamProvider = StreamProvider.autoDispose<List<Wallet>>((ref) {
   final repository = ref.watch(walletRepositoryProvider);
   return repository.getWalletsStream();
 });
+
+final walletTransfersStreamProvider =
+    StreamProvider.autoDispose<List<WalletTransfer>>((ref) {
+      final repository = ref.watch(walletRepositoryProvider);
+      return repository.getTransfersStream();
+    });
 
 // Provider untuk menghitung total aset dari semua wallet aktif
 // Catatan: initial_balance sudah mencerminkan saldo riil (initial + semua transaksi)

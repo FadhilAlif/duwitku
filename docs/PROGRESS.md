@@ -17,7 +17,7 @@
 | Fase | Prioritas | Komponen / Fokus Kerja | Status | Estimasi Waktu | Waktu Aktual | Env Utama |
 |------|-----------|------------------------|--------|----------------|--------------|-----------|
 | **0** | P0 | Audit End-to-End, Dokumentasi Re-Engineering, Setup Branch & Staging | 🟡 In Progress | 2–3 jam | ~1 jam | Remote + Local |
-| **1** | P0 | Database Migrations, RLS & Atomic Postgres RPC (`wallet_transfers`) | 🔴 Belum | 3–4 jam | - | Remote + Supabase |
+| **1** | P0 | Database Migrations, RLS & Atomic Postgres RPC (`wallet_transfers`) | 🟡 In Progress | 3–4 jam | ~1 jam | Remote + Supabase |
 | **2** | P0 | Keamanan AI (Edge Functions), Cleanup Dependency & GitHub Actions CI | 🔴 Belum | 3–4 jam | - | Remote + Local |
 | **3** | P0 | Core State Architecture (Auth-Aware Providers, DI Repo, Hapus Polling 1s) | 🔴 Belum | 2–3 jam | - | Remote |
 | **4** | P1 | Bugfix Kritis Seluruh Fitur Eksisting (`T1.1`–`T1.6`) | 🔴 Belum | 1–2 hari | - | Remote + Local |
@@ -51,18 +51,18 @@
 
 ## FASE 1 (P0) — Database Migrations, RLS & Atomic Postgres RPC
 
-**Status**: 🔴 Belum
+**Status**: 🟡 In Progress (Menunggu Eksekusi SQL di Supabase Staging / Production)
 
-- [ ] Ekspor skema aktual 7 tabel (`profiles`, `wallets`, `wallet_groups`, `wallet_group_members`, `categories`, `transactions`, `budgets`) & kebijakan RLS ke `supabase/migrations/`.
-- [ ] Buat migrasi additive untuk tabel `wallet_transfers` beserta RLS policy (`BR-05`).
-- [ ] Buat 5 PostgreSQL RPC atomik (`BR-04`, `BR-05`):
-  - [ ] `create_transaction_atomic`
-  - [ ] `update_transaction_atomic`
-  - [ ] `delete_transaction_atomic`
-  - [ ] `create_transactions_batch_atomic`
-  - [ ] `transfer_funds_atomic`
-- [ ] Uji eksekusi seluruh migrasi & RPC pada Supabase Staging (termasuk skenario saldo kurang & rollback).
-- [ ] Perbarui `TransactionRepository` dan `WalletRepository` agar memanggil RPC (hapus read-modify-write Dart).
+- [x] Ekspor / dokumentasikan skema aktual 7 tabel (`profiles`, `wallets`, `wallet_groups`, `wallet_group_members`, `categories`, `transactions`, `budgets`) & kebijakan RLS ke `supabase/migrations/202612300001_baseline_schema_and_rls.sql`.
+- [x] Buat migrasi additive untuk tabel `wallet_transfers` beserta RLS policy (`BR-05`) di `supabase/migrations/202612300002_add_wallet_transfers.sql`.
+- [x] Buat 5 PostgreSQL RPC atomik (`BR-04`, `BR-05`) di `supabase/migrations/202612300003_atomic_rpcs.sql`:
+  - [x] `create_transaction_atomic`
+  - [x] `update_transaction_atomic`
+  - [x] `delete_transaction_atomic`
+  - [x] `create_transactions_batch_atomic`
+  - [x] `transfer_funds_atomic`
+- [ ] Uji eksekusi seluruh migrasi & RPC pada Supabase Staging / Production (termasuk skenario saldo kurang & rollback). *(Panduan tersedia di `supabase/README.md`.)*
+- [x] Perbarui `TransactionRepository` dan `WalletRepository` agar memanggil RPC (hapus read-modify-write Dart, tambah model `WalletTransfer`, `walletTransfersStreamProvider`, & field catatan di `TransferScreen`).
 
 ---
 
@@ -175,6 +175,8 @@
 - Menyusun blueprint arsitektur target v4.0 dan roadmap prioritas P0–P3.
 - Membuat seluruh paket dokumentasi awal di repositori: `AGENTS.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/USER_FLOW.md`, `docs/USER_STORY.md`, `docs/USER_GUIDE.md`, `docs/PROGRESS.md`, dan `docs/AI_AGENT_PROMPT_GUIDE.md`.
 - Selesai mengaudit repositori publik `FadhilAlif/duwitku-bot` dan branch `origin/feat/notification` (`7e41a8f`); keputusan akhir: gunakan 5 Postgres RPC atomik tanpa DB trigger agar aman dari *double-deduct*.
+- Branch `reengineer/v4` dibuat dari `development` dan paket dokumentasi di-push ke remote GitHub.
+- Selesai Fase 1 sisi repo: `supabase/migrations/202612300001_baseline_schema_and_rls.sql`, `202612300002_add_wallet_transfers.sql`, `202612300003_atomic_rpcs.sql`, `supabase/README.md`, model `WalletTransfer`, integrasi 5 RPC atomik di `TransactionRepository` & `WalletRepository`, `walletTransfersStreamProvider`, serta field catatan di `TransferScreen`.
 
 ---
 

@@ -79,10 +79,12 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
 
     try {
       final repository = ref.read(walletRepositoryProvider);
+      final note = _noteController.text.trim();
       await repository.transferFunds(
         fromWalletId: _fromWallet!.id,
         toWalletId: _toWallet!.id,
         amount: amount,
+        note: note.isEmpty ? null : note,
       );
 
       if (mounted) {
@@ -286,6 +288,37 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
                             }
                             return null;
                           },
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Catatan Transfer (Opsional)
+                        TextFormField(
+                          controller: _noteController,
+                          maxLines: 2,
+                          maxLength: 200,
+                          decoration: InputDecoration(
+                            labelText: 'Catatan (Opsional)',
+                            hintText: 'Contoh: Top up e-wallet bulanan',
+                            prefixIcon: const Icon(Icons.note_alt_outlined),
+                            filled: true,
+                            fillColor: colorScheme.surfaceContainerHighest
+                                .withAlpha(80),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(
+                                color: colorScheme.primary,
+                                width: 2,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
