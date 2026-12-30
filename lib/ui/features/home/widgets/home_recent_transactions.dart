@@ -2,16 +2,18 @@ import 'package:collection/collection.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/domain/models/transaction.dart' as t;
 import 'package:duwitku/domain/models/wallet.dart';
-import 'package:duwitku/core/utils/icon_helper.dart';
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/currency_text.dart';
+import 'package:duwitku/ui/core/widgets/duwitku_card.dart';
+import 'package:duwitku/ui/core/widgets/transaction_tile.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-/// Daftar transaksi terbaru (bukan hanya hari ini), dikelompokkan per tanggal.
+/// Daftar transaksi terbaru (dikelompokkan per tanggal) memakai shared [TransactionTile].
 class HomeRecentTransactions extends StatelessWidget {
-  final List<t.Transaction> transactions;
-  final Map<int, Category> categoryMap;
-  final Map<String, Wallet> walletMap;
-
   const HomeRecentTransactions({
     super.key,
     required this.transactions,
@@ -19,27 +21,57 @@ class HomeRecentTransactions extends StatelessWidget {
     required this.walletMap,
   });
 
+  final List<t.Transaction> transactions;
+  final Map<int, Category> categoryMap;
+  final Map<String, Wallet> walletMap;
+
   @override
   Widget build(BuildContext context) {
+    final colors = context.duwitkuColors;
+
     if (transactions.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 32),
-        child: Center(child: Text('Belum ada transaksi.')),
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        child: DuwitkuCard(
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.xl,
+            horizontal: AppSpacing.lg,
+          ),
+          child: Center(
+            child: Column(
+              children: [
+                Icon(
+                  Icons.receipt_long_outlined,
+                  size: 36,
+                  color: colors.subtleText,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Belum ada transaksi tercatat.',
+                  style: AppTypography.caption(
+                    context,
+                    color: colors.subtleText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 
-    final groupedTransactions = groupBy(
+    final grouped = groupBy(
       transactions,
       (t.Transaction trx) =>
           DateFormat('yyyy-MM-dd').format(trx.transactionDate),
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       child: Column(
         children: [
-          for (final entry in groupedTransactions.entries)
-            _TransactionGroup(
+          for (final entry in grouped.entries)
+            _RecentTransactionGroup(
               date: DateTime.parse(entry.key),
               transactions: entry.value,
               categoryMap: categoryMap,
@@ -51,159 +83,111 @@ class HomeRecentTransactions extends StatelessWidget {
   }
 }
 
-class _TransactionGroup extends StatelessWidget {
-  final DateTime date;
-  final List<t.Transaction> transactions;
-  final Map<int, Category> categoryMap;
-  final Map<String, Wallet> walletMap;
-
-  const _TransactionGroup({
+class _RecentTransactionGroup extends StatelessWidget {
+  const _RecentTransactionGroup({
     required this.date,
     required this.transactions,
     required this.categoryMap,
     required this.walletMap,
   });
 
+  final DateTime date;
+  final List<t.Transaction> transactions;
+  final Map<int, Category> categoryMap;
+  final Map<String, Wallet> walletMap;
+
   @override
   Widget build(BuildContext context) {
-    final currencyFormatter = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
+    final colors = context.duwitkuColors;
+    final net = _dayNet(transactions);
+    final netColor = net > 0
+        ? colors.income
+        : net < 0
+        ? colors.expense
+        : colors.subtleText;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8.0),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _formatDate(date),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                Text(
-                  _calculateDayTotal(transactions, currencyFormatter),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w500,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          ...transactions.map((transaction) {
-            final category = categoryMap[transaction.categoryId];
-            final wallet = walletMap[transaction.walletId];
-            final isIncome = transaction.type == t.TransactionType.income;
-            return ListTile(
-              leading: CircleAvatar(
-                backgroundColor: isIncome
-                    ? Colors.green.shade100
-                    : Colors.red.shade100,
-                child: Icon(
-                  IconHelper.getIcon(category?.iconName),
-                  color: isIncome ? Colors.green : Colors.red,
-                  size: 20,
-                ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: DuwitkuCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.sm,
               ),
-              title: Text(
-                transaction.description ?? category?.name ?? 'T/A',
-                style: const TextStyle(fontWeight: FontWeight.w500),
-              ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(category?.name ?? 'Tanpa Kategori'),
-                  if (wallet != null)
-                    Row(
-                      children: [
-                        Icon(
-                          _getWalletIcon(wallet.type),
-                          size: 12,
-                          color: Colors.grey,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          wallet.name,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
+                  Text(
+                    _formatDate(date),
+                    style: AppTypography.cardTitle(context),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: 3,
                     ),
+                    decoration: BoxDecoration(
+                      color: netColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusPill,
+                      ),
+                    ),
+                    child: CurrencyText(
+                      net,
+                      showSign: net != 0,
+                      style: AppTypography.amount(
+                        context,
+                        color: netColor,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
                 ],
               ),
-              trailing: Text(
-                '${isIncome ? '+' : '-'} ${currencyFormatter.format(transaction.amount)}',
-                style: TextStyle(
-                  color: isIncome ? Colors.green : Colors.red,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
+            ),
+            const Divider(height: 1),
+            for (var i = 0; i < transactions.length; i++) ...[
+              TransactionTile(
+                transaction: transactions[i],
+                category: categoryMap[transactions[i].categoryId],
+                wallet: walletMap[transactions[i].walletId],
+                onTap: () =>
+                    context.push('/transaction_form', extra: transactions[i]),
               ),
-            );
-          }),
-        ],
+              if (i < transactions.length - 1)
+                const Divider(
+                  height: 1,
+                  indent: AppSpacing.lg + 44 + AppSpacing.md,
+                  endIndent: AppSpacing.lg,
+                ),
+            ],
+          ],
+        ),
       ),
     );
+  }
+
+  double _dayNet(List<t.Transaction> list) {
+    var total = 0.0;
+    for (final trx in list) {
+      total += trx.type == t.TransactionType.income ? trx.amount : -trx.amount;
+    }
+    return total;
   }
 
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
+    final day = DateTime(date.year, date.month, date.day);
 
-    if (date == today) {
-      return 'Hari Ini';
-    } else if (date == yesterday) {
-      return 'Kemarin';
-    } else {
-      return DateFormat.yMMMMd('id_ID').format(date);
-    }
-  }
-
-  String _calculateDayTotal(
-    List<t.Transaction> transactions,
-    NumberFormat formatter,
-  ) {
-    final income = transactions
-        .where((trx) => trx.type == t.TransactionType.income)
-        .fold(0.0, (sum, trx) => sum + trx.amount);
-    final expense = transactions
-        .where((trx) => trx.type == t.TransactionType.expense)
-        .fold(0.0, (sum, trx) => sum + trx.amount);
-
-    final total = income - expense;
-
-    if (total > 0) {
-      return '+${formatter.format(total)}';
-    } else {
-      return formatter.format(total);
-    }
-  }
-
-  IconData _getWalletIcon(WalletType type) {
-    switch (type) {
-      case WalletType.bank:
-        return Icons.account_balance_rounded;
-      case WalletType.cash:
-        return Icons.payments_rounded;
-      case WalletType.eWallet:
-        return Icons.account_balance_wallet_rounded;
-      case WalletType.investment:
-        return Icons.trending_up_rounded;
-      case WalletType.other:
-        return Icons.category_rounded;
-    }
+    if (day == today) return 'Hari Ini';
+    if (day == yesterday) return 'Kemarin';
+    return DateFormat.yMMMMd('id_ID').format(date);
   }
 }

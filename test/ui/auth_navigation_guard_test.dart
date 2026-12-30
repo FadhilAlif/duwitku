@@ -22,7 +22,6 @@ import 'package:duwitku/ui/features/transactions/transaction_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_nav_bar/google_nav_bar.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -200,16 +199,19 @@ void main() {
       expect(find.byType(MainShellScreen), findsOneWidget);
       expect(find.byType(HomeScreen), findsOneWidget);
 
-      // Pindah cabang via StatefulShellRoute.indexedStack.
-      await tester.tap(
-        find.byWidgetPredicate((w) => w is GButton && w.icon == Icons.list_alt),
-      );
+      // Pindah cabang via StatefulShellRoute.indexedStack & docked 5-slot bar.
+      await tester.tap(find.byKey(const ValueKey('nav_tab_1')));
       await tester.pumpAndSettle();
       expect(find.byType(TransactionScreen), findsOneWidget);
 
-      await tester.tap(
-        find.byWidgetPredicate((w) => w is GButton && w.icon == Icons.person),
-      );
+      // Verifikasi tombol '+' tengah membuka Quick Add bottom sheet.
+      await tester.tap(find.byKey(const ValueKey('nav_quick_add_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Catat Transaksi'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('nav_tab_3')));
       await tester.pumpAndSettle();
       expect(find.byType(ProfileScreen), findsOneWidget);
 

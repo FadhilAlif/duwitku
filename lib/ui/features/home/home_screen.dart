@@ -1,13 +1,17 @@
-import 'package:duwitku/core/providers/auth_provider.dart';
-import 'package:duwitku/domain/use_cases/daily_summary_calculator.dart';
+import 'package:duwitku/core/providers/category_provider.dart';
+import 'package:duwitku/core/providers/home_provider.dart';
+import 'package:duwitku/core/providers/profile_provider.dart';
+import 'package:duwitku/core/providers/ui_provider.dart';
+import 'package:duwitku/core/providers/wallet_provider.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/domain/models/transaction.dart' as t;
 import 'package:duwitku/domain/models/wallet.dart';
-import 'package:duwitku/core/providers/category_provider.dart';
-import 'package:duwitku/core/providers/home_provider.dart';
-import 'package:duwitku/core/providers/ui_provider.dart';
-import 'package:duwitku/core/providers/wallet_provider.dart';
+import 'package:duwitku/domain/use_cases/daily_summary_calculator.dart';
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
 import 'package:duwitku/ui/features/home/widgets/home_activity_chart.dart';
+import 'package:duwitku/ui/features/home/widgets/home_quick_actions.dart';
 import 'package:duwitku/ui/features/home/widgets/home_recent_transactions.dart';
 import 'package:duwitku/ui/features/home/widgets/home_summary_card.dart';
 import 'package:flutter/material.dart';
@@ -50,9 +54,9 @@ class HomeScreen extends ConsumerWidget {
     final firstError = all.where((a) => a.hasError).firstOrNull;
     final isLoading = all.any((a) => a.isLoading && !a.hasValue);
 
-    final Widget body;
+    final Widget content;
     if (firstError != null && !isLoading) {
-      body = _HomeErrorState(
+      content = _HomeErrorState(
         message: 'Gagal memuat data beranda.',
         onRetry: () => _refreshAll(ref),
       );
@@ -68,7 +72,7 @@ class HomeScreen extends ConsumerWidget {
           ? _dummyTransactions()
           : (recentAsync.asData?.value ?? const <t.Transaction>[]);
 
-      body = Skeletonizer(
+      content = Skeletonizer(
         enabled: isLoading,
         child: RefreshIndicator(
           onRefresh: () async {
@@ -89,53 +93,7 @@ class HomeScreen extends ConsumerWidget {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Profil',
-          icon: const Icon(Icons.settings),
-          onPressed: () => context.push('/edit_profile'),
-        ),
-        title: const Text(
-          'Beranda',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        actions: [
-          IconButton(
-            tooltip: 'Keluar',
-            icon: const Icon(Icons.logout),
-            onPressed: () => _confirmLogout(context, ref),
-          ),
-        ],
-      ),
-      body: body,
-    );
-  }
-
-  void _confirmLogout(BuildContext context, WidgetRef ref) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Konfirmasi Logout'),
-        content: const Text('Apakah Anda yakin ingin keluar?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              await ref.read(authRepositoryProvider).signOut();
-            },
-            child: const Text('Logout'),
-          ),
-        ],
-      ),
-    );
+    return Scaffold(body: SafeArea(child: content));
   }
 
   List<t.Transaction> _dummyTransactions() => List.generate(
@@ -152,6 +110,82 @@ class HomeScreen extends ConsumerWidget {
       walletId: 'dummy_wallet_id',
     ),
   );
+}
+
+class _HomeHeader extends ConsumerWidget {
+  const _HomeHeader();
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 11) return 'Selamat Pagi';
+    if (hour < 15) return 'Selamat Siang';
+    if (hour < 18) return 'Selamat Sore';
+    return 'Selamat Malam';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.duwitkuColors;
+    final profile = ref.watch(profileStreamProvider).asData?.value;
+    final fullName = profile?.displayName?.trim() ?? '';
+    final firstName = fullName.isEmpty
+        ? 'Sahabat'
+        : fullName.split(RegExp(r'\s+')).first;
+    final initial = firstName.isEmpty ? 'D' : firstName[0].toUpperCase();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.xs,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _greeting(),
+                  style: AppTypography.caption(
+                    context,
+                    color: colors.subtleText,
+                  ),
+                ),
+                Text(
+                  'Halo, $firstName',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          InkWell(
+            onTap: () => context.push('/edit_profile'),
+            customBorder: const CircleBorder(),
+            child: CircleAvatar(
+              radius: 21,
+              backgroundColor: colorScheme.primaryContainer,
+              child: Text(
+                initial,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: colorScheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _HomeContent extends ConsumerWidget {
@@ -201,7 +235,10 @@ class _HomeContent extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
         children: [
+          const _HomeHeader(),
+          const SizedBox(height: AppSpacing.sm),
           const HomeMonthSelector(),
+          const SizedBox(height: AppSpacing.md),
           HomeSummaryCard(
             totalAssets: totalAssets,
             totalIncome: totalIncome,
@@ -211,15 +248,23 @@ class _HomeContent extends ConsumerWidget {
             onToggleVisibility: () =>
                 ref.read(isBalanceVisibleProvider.notifier).toggle(),
           ),
+          const SizedBox(height: AppSpacing.lg),
+          const HomeQuickActions(),
+          const SizedBox(height: AppSpacing.lg),
           HomeActivityChart(dailySummary: dailySummary),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 8.0),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.sm,
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Transaksi Terkini',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: AppTypography.sectionTitle(context),
                 ),
                 TextButton(
                   onPressed: () => context.go('/transactions'),
@@ -233,7 +278,7 @@ class _HomeContent extends ConsumerWidget {
             categoryMap: categoryMap,
             walletMap: walletMap,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
         ],
       ),
     );
@@ -250,21 +295,21 @@ class _HomeErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.error_outline,
+              Icons.error_outline_rounded,
               size: 48,
               color: Theme.of(context).colorScheme.error,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             FilledButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(Icons.refresh_rounded),
               label: const Text('Coba Lagi'),
             ),
           ],

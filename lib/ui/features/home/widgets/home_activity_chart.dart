@@ -1,165 +1,193 @@
 import 'package:duwitku/domain/use_cases/daily_summary_calculator.dart';
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/currency_text.dart';
+import 'package:duwitku/ui/core/widgets/duwitku_card.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
-/// Grafik batang aktivitas 7 hari terakhir (lintas batas bulan).
+/// Grafik batang aktivitas 7 hari terakhir (lintas batas bulan) bergaya kapsul.
 class HomeActivityChart extends StatelessWidget {
-  final List<DailySummary> dailySummary;
-
   const HomeActivityChart({super.key, required this.dailySummary});
+
+  final List<DailySummary> dailySummary;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Aktivitas 7 Hari Terakhir',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-              ),
-              Row(
-                children: [
-                  Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: Colors.lightGreenAccent,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Text('Masuk', style: TextStyle(fontSize: 11)),
-                  const SizedBox(width: 12),
-                  Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: Colors.redAccent,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Text('Keluar', style: TextStyle(fontSize: 11)),
-                ],
-              ),
-            ],
-          ),
-          SizedBox(
-            height: 140,
-            child: BarChart(
-              BarChartData(
-                alignment: BarChartAlignment.spaceAround,
-                maxY: _calculateMaxY(dailySummary),
-                barTouchData: BarTouchData(
-                  enabled: true,
-                  touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (group) => Colors.blueGrey,
-                    tooltipPadding: const EdgeInsets.all(8),
-                    tooltipMargin: 8,
-                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                      final currencyFormatter = NumberFormat.currency(
-                        locale: 'id_ID',
-                        symbol: 'Rp ',
-                        decimalDigits: 0,
-                      );
-                      return BarTooltipItem(
-                        currencyFormatter.format(rod.toY),
-                        const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      );
-                    },
-                  ),
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.duwitkuColors;
+    final lastIndex = dailySummary.length - 1;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: DuwitkuCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Aktivitas 7 Hari',
+                  style: AppTypography.sectionTitle(context),
                 ),
-                titlesData: FlTitlesData(
-                  show: true,
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (double value, TitleMeta meta) {
-                        if (value.toInt() < 0 ||
-                            value.toInt() >= dailySummary.length) {
-                          return const SizedBox.shrink();
-                        }
-                        final day = dailySummary[value.toInt()].day;
-                        return Text(
-                          shortDayLabel(day),
-                          style: const TextStyle(fontSize: 12),
-                        );
-                      },
-                      reservedSize: 24,
-                    ),
-                  ),
-                  leftTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
+                Row(
+                  children: [
+                    _LegendDot(color: colors.income, label: 'Masuk'),
+                    const SizedBox(width: AppSpacing.md),
+                    _LegendDot(color: colors.expense, label: 'Keluar'),
+                  ],
                 ),
-                borderData: FlBorderData(show: false),
-                gridData: const FlGridData(show: false),
-                barGroups: dailySummary.asMap().entries.map((entry) {
-                  final index = entry.key;
-                  final summary = entry.value;
-                  return BarChartGroupData(
-                    x: index,
-                    barRods: [
-                      BarChartRodData(
-                        toY: summary.expense,
-                        color: Colors.redAccent,
-                        width: 8,
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(4),
-                          topRight: Radius.circular(4),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            SizedBox(
+              height: 150,
+              child: BarChart(
+                BarChartData(
+                  alignment: BarChartAlignment.spaceAround,
+                  maxY: _calculateMaxY(dailySummary),
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (_) => colorScheme.inverseSurface,
+                      tooltipPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: 6,
+                      ),
+                      tooltipMargin: AppSpacing.sm,
+                      tooltipBorderRadius: BorderRadius.circular(
+                        AppSpacing.radiusSm,
+                      ),
+                      getTooltipItem: (_, __, rod, ___) => BarTooltipItem(
+                        CurrencyText.format(rod.toY),
+                        TextStyle(
+                          color: colorScheme.onInverseSurface,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
                         ),
                       ),
-                      BarChartRodData(
-                        toY: summary.income,
-                        color: Colors.lightGreenAccent,
-                        width: 8,
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(4),
-                          topRight: Radius.circular(4),
-                        ),
+                    ),
+                  ),
+                  titlesData: FlTitlesData(
+                    show: true,
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 26,
+                        getTitlesWidget: (double value, _) {
+                          final idx = value.toInt();
+                          if (idx < 0 || idx >= dailySummary.length) {
+                            return const SizedBox.shrink();
+                          }
+                          final isToday = idx == lastIndex;
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              shortDayLabel(dailySummary[idx].day),
+                              style:
+                                  AppTypography.caption(
+                                    context,
+                                    color: isToday
+                                        ? colorScheme.primary
+                                        : colors.subtleText,
+                                  ).copyWith(
+                                    fontWeight: isToday
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                            ),
+                          );
+                        },
                       ),
-                    ],
-                  );
-                }).toList(),
+                    ),
+                    leftTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                  ),
+                  borderData: FlBorderData(show: false),
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    getDrawingHorizontalLine: (_) => FlLine(
+                      color: colors.cardBorder,
+                      strokeWidth: 1,
+                      dashArray: const [4, 4],
+                    ),
+                  ),
+                  barGroups: dailySummary.asMap().entries.map((entry) {
+                    final summary = entry.value;
+                    return BarChartGroupData(
+                      x: entry.key,
+                      barsSpace: 3,
+                      barRods: [
+                        BarChartRodData(
+                          toY: summary.income,
+                          color: colors.income,
+                          width: 9,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        BarChartRodData(
+                          toY: summary.expense,
+                          color: colors.expense,
+                          width: 9,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ],
+                    );
+                  }).toList(),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   double _calculateMaxY(List<DailySummary> summaries) {
     if (summaries.isEmpty) return 10;
-
     final maxIncome = summaries
         .map((s) => s.income)
         .reduce((a, b) => a > b ? a : b);
     final maxExpense = summaries
         .map((s) => s.expense)
         .reduce((a, b) => a > b ? a : b);
-
     final maxVal = maxIncome > maxExpense ? maxIncome : maxExpense;
+    return maxVal <= 0 ? 10 : maxVal * 1.25;
+  }
+}
 
-    return maxVal <= 0 ? 10 : maxVal * 1.2;
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.duwitkuColors;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: AppTypography.caption(context, color: colors.subtleText),
+        ),
+      ],
+    );
   }
 }

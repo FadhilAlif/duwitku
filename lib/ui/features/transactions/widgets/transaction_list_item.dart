@@ -1,27 +1,29 @@
+import 'package:duwitku/core/providers/transaction_invalidation.dart';
+import 'package:duwitku/core/providers/transaction_provider.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/domain/models/transaction.dart' as t;
 import 'package:duwitku/domain/models/wallet.dart';
-import 'package:duwitku/core/providers/transaction_invalidation.dart';
-import 'package:duwitku/core/providers/transaction_provider.dart';
-import 'package:duwitku/core/utils/icon_helper.dart';
+import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/currency_text.dart';
+import 'package:duwitku/ui/core/widgets/transaction_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
-/// Item transaksi dengan swipe ubah/hapus, dipakai di layar Transaksi & detail dompet.
+/// Item transaksi dengan swipe ubah/hapus (rollback aman), berbasis token Design System v4.1.
 class TransactionListItem extends ConsumerStatefulWidget {
-  final t.Transaction transaction;
-  final Category? category;
-  final Wallet? wallet;
-
   const TransactionListItem({
     super.key,
     required this.transaction,
     this.category,
     this.wallet,
   });
+
+  final t.Transaction transaction;
+  final Category? category;
+  final Wallet? wallet;
 
   @override
   ConsumerState<TransactionListItem> createState() =>
@@ -41,101 +43,72 @@ class _TransactionListItemState extends ConsumerState<TransactionListItem> {
   @override
   Widget build(BuildContext context) {
     final transaction = widget.transaction;
-    final category = widget.category;
-    final wallet = widget.wallet;
-    final currencyFormatter = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
-    final isIncome = transaction.type == t.TransactionType.income;
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.duwitkuColors;
 
-    return Slidable(
-      key: ValueKey(transaction.id),
-      startActionPane: ActionPane(
-        motion: const DrawerMotion(),
-        children: [
-          SlidableAction(
-            onPressed: (context) {
-              context.push('/transaction_form', extra: transaction);
-            },
-            backgroundColor: Colors.yellow.shade700,
-            foregroundColor: Colors.white,
-            icon: Icons.edit,
-            label: 'Ubah',
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.xs,
       ),
-      endActionPane: ActionPane(
-        motion: const DrawerMotion(),
-        dismissible: DismissiblePane(
-          closeOnCancel: true,
-          confirmDismiss: () async {
-            final confirmed = await _confirmDelete(context);
-            if (!confirmed || !mounted) return false;
-            return _delete();
-          },
-          onDismissed: () => invalidateTransactionStreams(_container),
-        ),
-        children: [
-          SlidableAction(
-            onPressed: (_) async {
-              if (await _confirmDelete(context) && mounted) {
-                if (await _delete()) {
-                  invalidateTransactionStreams(_container);
-                }
-              }
-            },
-            backgroundColor: Colors.red,
-            foregroundColor: Colors.white,
-            icon: Icons.delete,
-            label: 'Hapus',
-          ),
-        ],
-      ),
-      child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: ListTile(
-          leading: CircleAvatar(
-            backgroundColor: isIncome
-                ? Colors.green.withAlpha(50)
-                : Colors.red.withAlpha(50),
-            child: Icon(
-              IconHelper.getIcon(category?.iconName),
-              color: isIncome ? Colors.green : Colors.red,
-              size: 20,
-            ),
-          ),
-          title: Text(
-            transaction.description ?? category?.name ?? 'T/A',
-            style: const TextStyle(fontWeight: FontWeight.w500),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+        child: Slidable(
+          key: ValueKey(transaction.id),
+          startActionPane: ActionPane(
+            motion: const DrawerMotion(),
             children: [
-              Text(category?.name ?? 'Tanpa Kategori'),
-              if (wallet != null)
-                Row(
-                  children: [
-                    Icon(
-                      _getWalletIcon(wallet.type),
-                      size: 12,
-                      color: Colors.grey,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      wallet.name,
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                    ),
-                  ],
-                ),
+              SlidableAction(
+                onPressed: (_) {
+                  context.push('/transaction_form', extra: transaction);
+                },
+                backgroundColor: colors.warning,
+                foregroundColor: colors.onHero,
+                icon: Icons.edit_rounded,
+                label: 'Ubah',
+              ),
             ],
           ),
-          trailing: Text(
-            '${isIncome ? '+' : '-'} ${currencyFormatter.format(transaction.amount)}',
-            style: TextStyle(
-              color: isIncome ? Colors.green : Colors.red,
-              fontWeight: FontWeight.bold,
+          endActionPane: ActionPane(
+            motion: const DrawerMotion(),
+            dismissible: DismissiblePane(
+              closeOnCancel: true,
+              confirmDismiss: () async {
+                final confirmed = await _confirmDelete(context);
+                if (!confirmed || !mounted) return false;
+                return _delete();
+              },
+              onDismissed: () => invalidateTransactionStreams(_container),
+            ),
+            children: [
+              SlidableAction(
+                onPressed: (_) async {
+                  if (await _confirmDelete(context) && mounted) {
+                    if (await _delete()) {
+                      invalidateTransactionStreams(_container);
+                    }
+                  }
+                },
+                backgroundColor: colorScheme.error,
+                foregroundColor: colorScheme.onError,
+                icon: Icons.delete_rounded,
+                label: 'Hapus',
+              ),
+            ],
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+              border: Border.all(color: colors.cardBorder),
+            ),
+            child: TransactionTile(
+              transaction: transaction,
+              category: widget.category,
+              wallet: widget.wallet,
+              showTime: true,
+              onTap: () =>
+                  context.push('/transaction_form', extra: transaction),
             ),
           ),
         ),
@@ -147,18 +120,13 @@ class _TransactionListItemState extends ConsumerState<TransactionListItem> {
   Future<bool> _confirmDelete(BuildContext context) async {
     final transaction = widget.transaction;
     final category = widget.category;
-    final formatter = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
     final name = transaction.description ?? category?.name ?? 'transaksi ini';
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus Transaksi'),
         content: Text(
-          'Hapus "$name" sebesar ${formatter.format(transaction.amount)}? '
+          'Hapus "$name" sebesar ${CurrencyText.format(transaction.amount)}? '
           'Saldo dompet akan dikembalikan.',
         ),
         actions: [
@@ -183,6 +151,8 @@ class _TransactionListItemState extends ConsumerState<TransactionListItem> {
     _isDeleting = true;
 
     final messenger = ScaffoldMessenger.of(context);
+    final errorBg = Theme.of(context).colorScheme.error;
+    final errorFg = Theme.of(context).colorScheme.onError;
     final repository = ref.read(transactionRepositoryProvider);
 
     try {
@@ -204,26 +174,12 @@ class _TransactionListItemState extends ConsumerState<TransactionListItem> {
         SnackBar(
           content: Text(
             'Gagal menghapus transaksi: ${e.toString().replaceFirst('Exception: ', '')}',
+            style: TextStyle(color: errorFg),
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: errorBg,
         ),
       );
       return false;
-    }
-  }
-
-  IconData _getWalletIcon(WalletType type) {
-    switch (type) {
-      case WalletType.bank:
-        return Icons.account_balance_rounded;
-      case WalletType.cash:
-        return Icons.payments_rounded;
-      case WalletType.eWallet:
-        return Icons.account_balance_wallet_rounded;
-      case WalletType.investment:
-        return Icons.trending_up_rounded;
-      case WalletType.other:
-        return Icons.category_rounded;
     }
   }
 }

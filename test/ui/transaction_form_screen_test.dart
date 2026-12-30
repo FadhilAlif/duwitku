@@ -214,4 +214,13 @@ void main() {
       verifyNever(() => mockRepo.updateTransaction(any()));
     },
   );
+
+  testWidgets('quick amount preset chip fills formatted value', (tester) async {
+    await pumpFormHost(tester);
+
+    await tester.tap(find.widgetWithText(ActionChip, 'Rp 50rb'));
+    await tester.pump();
+
+    expect(find.text('50.000'), findsOneWidget);
+  });
 }
