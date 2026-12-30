@@ -1,0 +1,200 @@
+# Project Progress Tracker — Duwitku v4.0 Re-Engineering
+### Pelacak Progres End-to-End (Baseline v3.0.0 → Target v4.0)
+
+| Metadata Pelaksanaan | Nilai |
+|----------------------|-------|
+| **Tanggal Mulai** | 2026-12-30 |
+| **Target Selesai** | Bertahap (4 Prioritas: P0 → P1 → P2 → P3) |
+| **Status Keseluruhan** | 🟡 In Progress |
+| **Persentase Selesai** | ~10% (Audit & Paket Dokumentasi selesai) |
+| **PIC / Penanggung Jawab** | Fadhil Alif & AI Coding Agent |
+| **Branch Target** | `reengineer/v4` (bercabang dari `development`) |
+
+---
+
+## Ringkasan Progress
+
+| Fase | Prioritas | Komponen / Fokus Kerja | Status | Estimasi Waktu | Waktu Aktual | Env Utama |
+|------|-----------|------------------------|--------|----------------|--------------|-----------|
+| **0** | P0 | Audit End-to-End, Dokumentasi Re-Engineering, Setup Branch & Staging | 🟡 In Progress | 2–3 jam | ~1 jam | Remote + Local |
+| **1** | P0 | Database Migrations, RLS & Atomic Postgres RPC (`wallet_transfers`) | 🔴 Belum | 3–4 jam | - | Remote + Supabase |
+| **2** | P0 | Keamanan AI (Edge Functions), Cleanup Dependency & GitHub Actions CI | 🔴 Belum | 3–4 jam | - | Remote + Local |
+| **3** | P0 | Core State Architecture (Auth-Aware Providers, DI Repo, Hapus Polling 1s) | 🔴 Belum | 2–3 jam | - | Remote |
+| **4** | P1 | Bugfix Kritis Seluruh Fitur Eksisting (`T1.1`–`T1.6`) | 🔴 Belum | 1–2 hari | - | Remote + Local |
+| **5** | P1 | Automated Testing Suite (`test/domain`, `test/data`, `test/ui`) | 🔴 Belum | 1 hari | - | Remote / CI |
+| **6** | P2 | Refactor Feature-First, Pecah God Screens & Bangun Design System v4 | 🔴 Belum | 2 hari | - | Remote + Local |
+| **7** | P2–P3 | Rombak UI End-to-End (Hot Reload) & Fitur Baru P3 | 🔴 Belum | 3–5 hari | - | **Local** + Remote |
+| **8** | P3 | Release Readiness Android/iOS, Sync README & Final Audit | 🔴 Belum | 1 hari | - | Local |
+
+> **Indikator Status**: 🔴 Belum Dimulai | 🟡 Sedang Berjalan (In Progress) | 🟢 Selesai (Completed) | ⚠️ Terkendala (Blocked)
+
+---
+
+## FASE 0 (P0) — Audit, Dokumentasi & Setup Lingkungan
+
+**Status**: 🟡 In Progress
+
+### Audit & Dokumentasi Fondasi
+- [x] Audit end-to-end codebase v3.0.0 (69 file Dart, ~16.360 LOC, bug fungsional, keamanan, UI/UX, & schema drift).
+- [x] Penyusunan blueprint arsitektur v4 dan daftar task prioritas P0–P3.
+- [x] Pembuatan `AGENTS.md` (Hard Boundaries, kontrak RPC/Edge, skema aktual).
+- [x] Pembuatan `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/USER_FLOW.md`, `docs/USER_STORY.md`, `docs/USER_GUIDE.md`, `docs/PROGRESS.md`, dan `docs/AI_AGENT_PROMPT_GUIDE.md`.
+
+### Setup Branch & Lingkungan Pengembangan
+- [x] Buat branch kerja `reengineer/v4` dari `development` (jangan menimpa `main` atau `development`).
+- [ ] Clone repo ke local, siapkan `.env` lokal dari `.env.example`, dan verifikasi `flutter run` v3 berjalan di HP/Emulator.
+- [ ] Siapkan project Supabase Staging terpisah agar data asli & `duwitku-bot` aman selama migrasi.
+- [x] Audit isi repositori eksternal `duwitku-bot` (terkonfirmasi: `saveTransactions()` meng-update `wallets.initial_balance` manual — gunakan Postgres RPC tanpa DB trigger).
+- [x] Evaluasi isi branch remote `origin/feat/notification` (`7e41a8f`: bug timezone UTC tanpa `flutter_timezone`, baru 1 jadwal statis, ada file log sampah — rebuild bersih di Fase 7).
+
+---
+
+## FASE 1 (P0) — Database Migrations, RLS & Atomic Postgres RPC
+
+**Status**: 🔴 Belum
+
+- [ ] Ekspor skema aktual 7 tabel (`profiles`, `wallets`, `wallet_groups`, `wallet_group_members`, `categories`, `transactions`, `budgets`) & kebijakan RLS ke `supabase/migrations/`.
+- [ ] Buat migrasi additive untuk tabel `wallet_transfers` beserta RLS policy (`BR-05`).
+- [ ] Buat 5 PostgreSQL RPC atomik (`BR-04`, `BR-05`):
+  - [ ] `create_transaction_atomic`
+  - [ ] `update_transaction_atomic`
+  - [ ] `delete_transaction_atomic`
+  - [ ] `create_transactions_batch_atomic`
+  - [ ] `transfer_funds_atomic`
+- [ ] Uji eksekusi seluruh migrasi & RPC pada Supabase Staging (termasuk skenario saldo kurang & rollback).
+- [ ] Perbarui `TransactionRepository` dan `WalletRepository` agar memanggil RPC (hapus read-modify-write Dart).
+
+---
+
+## FASE 2 (P0) — Keamanan AI (Edge Functions), Cleanup & CI
+
+**Status**: 🔴 Belum
+
+- [ ] Implementasi Supabase Edge Functions (`BR-13`):
+  - [ ] `supabase/functions/analyze-receipt`
+  - [ ] `supabase/functions/analyze-voice`
+  - [ ] `supabase/functions/ai-chat` (kerangka / endpoint untuk P3)
+- [ ] Set `GEMINI_API_KEY` di Supabase secrets & verifikasi autentikasi Bearer JWT.
+- [ ] Hapus `GEMINI_API_KEY` dari `.env` client dan asset APK; ganti panggilan di `gemini_service.dart` & `receipt_service.dart` ke `AiProxyService`.
+- [ ] Hapus 7 paket tak terpakai di `pubspec.yaml` (`http`, `image`, `image_cropper`, `material_symbols_icons`, `path`, `riverpod`, `riverpod_annotation` + `build_runner` bila tak dipakai) serta sisa `UCropActivity` di `AndroidManifest.xml`.
+- [ ] Hapus dead code `lib/views/auth/auth_screen.dart`.
+- [ ] Perketat aturan lint di `analysis_options.yaml` dan buat `.github/workflows/ci.yml` (`flutter analyze` + `flutter test`).
+
+---
+
+## FASE 3 (P0) — Core State Architecture & Dependency Injection
+
+**Status**: 🔴 Belum
+
+- [ ] Buat `supabaseClientProvider`, `authStateProvider`, dan `currentUserIdProvider` di `lib/core/providers/`.
+- [ ] Sambungkan seluruh data provider ke `currentUserIdProvider` agar ganti akun/logout otomatis mereset state (`BR-16`).
+- [ ] Suntikkan `SupabaseClient` via constructor di seluruh repository (mudah di-mock).
+- [ ] Hapus pemanggilan `Supabase.instance.client` langsung dari 8 file view.
+- [ ] Hapus polling `Stream.periodic(1s)` pada `CategoryRepository` — ganti dengan `AsyncNotifier` + cache + Realtime listener.
+- [ ] Ubah query transaksi & anggaran agar terfilter di server (bukan full-table stream client-side) & selesaikan N+1 query di `WalletGroupRepository`.
+
+---
+
+## FASE 4 (P1) — Bugfix Kritis Fitur Eksisting (`T1.1`–`T1.6`)
+
+**Status**: 🔴 Belum
+
+- [ ] **T1.1 — Beranda (`SCR-06`)**: Pisahkan `homeSelectedMonthProvider` dari `transactionFilterProvider` (`BR-07`), chart 7 hari lintas bulan dengan label `Sen`/`Sel`/`Rab`, ubah *Transaksi Terkini* ke 5–10 transaksi terbaru, dan tampilkan error state.
+- [ ] **T1.2 — Form Transaksi (`SCR-13`)**: Tambah loading guard anti double-submit (`BR-11`), perbaiki ganti tipe saat Edit agar kategori tidak ditimpa balik, init dompet reaktif, format ribuan awal saat Edit, dan perbaiki `_formatDate` ("Hari Ini").
+- [ ] **T1.3 — Transaksi & Filter (`SCR-07`, `MOD-02`)**: Perbaiki `copyWith` agar `amountRange` bisa direset ke `null`, sinkronkan `TextEditingController` dengan `searchQueryProvider`, dan tangani error + rollback UI saat swipe-to-delete gagal.
+- [ ] **T1.4 — Auth, Profil & Parsing**: Ubah `InputPhoneScreen` ke `.upsert()`, normalisasi WA `08 → 628` di `EditProfileScreen` (`BR-10`), guard deleted default wallet, ganti `data.first` ke `firstOrNull`, dan beri fallback aman untuk `SourceType` (`BR-14`).
+- [ ] **T1.5 — Wallet & Budget**: Samakan rumus Total Aset (`is_active = true`, `BR-06`), buat `WalletDetailScreen` reaktif by `walletId`, perbaiki `daysRemaining` tanpa jam & overlap inklusif (`BR-15`), dan hentikan mutasi list di `build()`.
+- [ ] **T1.6 — AI Input (Kamera & Suara)**: Tambah cek `mounted` & enum status di `VoiceInputScreen`, balik urutan upload foto struk (analisis AI dulu baru upload / cleanup orphan `BR-13`), dan migrasikan `Navigator.push` ke `GoRouter`.
+
+---
+
+## FASE 5 (P1) — Automated Testing Suite
+
+**Status**: 🔴 Belum
+
+- [ ] Tambahkan `mocktail` di `dev_dependencies`.
+- [ ] Unit test domain (`test/domain/`): parsing `SourceType`, `PhoneNormalizer`, `WalletAssetsCalculator`, `BudgetProgressCalculator`, `AnalyticsCalculator`.
+- [ ] Unit test repository (`test/data/`): `TransactionRepository`, `WalletRepository`, `CategoryRepository`, `ProfileRepository`, `BudgetRepository` dengan mock `SupabaseClient`.
+- [ ] Widget test alur kritis (`test/ui/`): `TransactionFormScreen` (validasi & anti double-submit), `TransactionFilterSheet` (reset `amountRange`), dan guard navigasi Auth.
+- [ ] Seluruh `flutter test` lulus 100% di lokal & GitHub Actions CI.
+
+---
+
+## FASE 6 (P2) — Refactor Arsitektur & Design System v4
+
+**Status**: 🔴 Belum
+
+- [ ] Migrasikan struktur folder ke `lib/core`, `lib/domain`, `lib/data`, `lib/ui/core`, `lib/ui/features`.
+- [ ] Migrasikan `MainNavigationScreen` ke `GoRouter` `StatefulShellRoute.indexedStack` (hapus delay 2 detik di `SplashScreen`).
+- [ ] Pecah `analytics_screen.dart` (2.077 LOC) menjadi 7 file widget modular (≤ 400 LOC) + `AnalyticsCalculator`.
+- [ ] Satukan `receipt_review_screen.dart` (882 LOC) & `voice_input_review_screen.dart` (929 LOC) menjadi 1 `TransactionBatchReviewScreen`.
+- [ ] Bangun Design System v4: `AppTheme`, `DuwitkuColors` (`ThemeExtension` WCAG AA), `AppTypography`, `AppSpacing`, dan shared widgets (`DuwitkuCard`, `CurrencyText`, `MonthSelector`, `TransactionTile`, `AsyncStateView`).
+- [ ] Tambah persistensi `SharedPreferences` untuk `ThemeMode` dan toggle sembunyikan saldo.
+
+---
+
+## FASE 7 (P2–P3) — Rombak UI End-to-End (Local Hot Reload) & Fitur Baru
+
+**Status**: 🔴 Belum
+
+### Rombak UI Bertahap per Fitur (Wajib Cek Visual di HP/Emulator Lokal)
+- [ ] Bottom Navigation Bar & Quick Add Sheet (pastikan FAB tidak menutupi kartu konten).
+- [ ] Beranda (`SCR-06`) — Light & Dark Mode WCAG AA.
+- [ ] Transaksi, Filter Sheet & Form Transaksi (`SCR-07`, `MOD-02`, `SCR-13`).
+- [ ] Finance Hub: Analitik, Anggaran, Dompet, Detail, Transfer & Grup (`SCR-08`–`SCR-11`, `SCR-18`–`SCR-19`).
+- [ ] AI Input: Scan Struk, Pratinjau, Input Suara, & Unified Batch Review (`SCR-14`–`SCR-16`).
+- [ ] Auth, Onboarding, Profil & Kelola Kategori (`SCR-01`–`SCR-04`, `SCR-12`, `SCR-20`).
+
+### Fitur Baru P3
+- [ ] Aktifkan **AI Financial Assistant** (`/chat_prompt`) via Edge Function `ai-chat`.
+- [ ] Bangun ulang **Custom Multi-Schedule Notification Scheduler** buatan user (judul/pesan kustom, jam, hari berulang, toggle per jadwal, perbaikan `flutter_timezone` — tanpa merge kotor log dari `feat/notification`).
+- [ ] Tambah tampilan **Riwayat Transfer** (membaca tabel `wallet_transfers`).
+- [ ] Tambah opsi **Import CSV** untuk memindahkan riwayat transaksi eksternal (misal catatan Okt–Des dari aplikasi lain).
+- [ ] Tambah **Theme Switcher** (Light / Dark / System) di halaman Profil & versi aplikasi dinamis (`package_info_plus`).
+- [ ] Tambah **Lupa Kata Sandi** pada halaman Login.
+
+---
+
+## FASE 8 (P3) — Release Readiness & Final Audit
+
+**Status**: 🔴 Belum
+
+- [ ] Ganti `applicationId` dari `com.example.duwitku` ke ID produksi final.
+- [ ] Aktifkan release signing keystore (lokal, tidak di-commit) dan aktifkan R8 `isMinifyEnabled = true` + ProGuard rules teruji.
+- [ ] Tambah `<queries>` `android.speech.RecognitionService` & rapikan storage permission di `AndroidManifest.xml`.
+- [ ] Tambah `GIDClientID` & `CFBundleURLTypes` di `ios/Runner/Info.plist` untuk Google Sign-In iOS.
+- [ ] Sinkronkan `README.md` (skema DB aktual, setup Edge Functions, & screenshot UI v4) dan `docs/USER_GUIDE.md`.
+- [ ] Verifikasi `flutter build appbundle --release`, test E2E di perangkat fisik (Kamera, Mic, Google Sign-In, Export PDF/CSV), & merge PR ke `development`/`main`.
+
+---
+
+## Log Aktivitas
+
+### 2026-12-30
+- Selesai melakukan analisis end-to-end codebase Duwitku v3.0.0 (`lib/`, `pubspec.yaml`, `android/`, `ios/`, dan git history/branches).
+- Menyusun blueprint arsitektur target v4.0 dan roadmap prioritas P0–P3.
+- Membuat seluruh paket dokumentasi awal di repositori: `AGENTS.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/USER_FLOW.md`, `docs/USER_STORY.md`, `docs/USER_GUIDE.md`, `docs/PROGRESS.md`, dan `docs/AI_AGENT_PROMPT_GUIDE.md`.
+- Selesai mengaudit repositori publik `FadhilAlif/duwitku-bot` dan branch `origin/feat/notification` (`7e41a8f`); keputusan akhir: gunakan 5 Postgres RPC atomik tanpa DB trigger agar aman dari *double-deduct*.
+
+---
+
+## Kendala & Blocker
+
+| Tanggal | Komponen / Modul | Kendala / Hal yang Perlu Konfirmasi | Tindakan Resolusi | Status |
+|---------|------------------|-------------------------------------|-------------------|--------|
+| 2026-12-30 | `duwitku-bot` × DB RPC | `saveTransactions()` (`index.js:447–491`) meng-update `wallets.initial_balance` manual paralel dengan insert transaksi | Gunakan 5 Postgres RPC atomik **tanpa** DB trigger otomatis pada `transactions` untuk mencegah *double-deduct* | Teratasi |
+| 2026-12-30 | Supabase Staging | Belum ada project Supabase staging terpisah untuk menguji migrasi SQL v4 | Buat project staging & jalankan `0001`–`0003` (atau `0002`–`0003` saja pada prod bila ingin additive) | Pending |
+| 2026-12-30 | Branch `feat/notification` | Commit `7e41a8f` punya bug timezone UTC (tanpa `flutter_timezone`), baru 1 jadwal statis, & ada file log sampah (`build_log*.txt`, `problems-report.html`) | Jangan merge kotor; rebuild bersih dengan Multi-Schedule Custom Scheduler & `flutter_timezone` di Fase 7 | Teratasi |
+
+---
+
+## Keputusan Teknis yang Diambil
+
+| Tanggal | Keputusan Teknis | Alasan & Rasionalisasi | Dampak terhadap Sistem |
+|---------|------------------|------------------------|------------------------|
+| 2026-12-30 | Workflow Hybrid (Local + Remote) | UI Flutter, kamera, mic, dan Google Sign-In wajib dites via Hot Reload di HP/Emulator lokal; refactor, test, & CI efisien di remote | Perubahan UI dikerjakan lokal, refactor & test bisa diakselerasi via remote PR |
+| 2026-12-30 | Strategi Strangler Fig di branch `reengineer/v4` | Menjaga fitur lama tetap berfungsi & tidak menimpa `main`/`development` | Risiko regresi minimal dan rollback mudah |
+| 2026-12-30 | Layered + Feature-First + Riverpod 3 (`ADR-01`) | Menghapus campuran MVP/MVC/direct Supabase agar konsisten dan testable | Semua repo pakai constructor DI |
+| 2026-12-30 | Postgres RPC Atomik & skema additive (`ADR-02`) | Menghilangkan race condition saldo sambil menjaga kompatibilitas `duwitku-bot` | Zero breaking change pada tabel eksisting |
+| 2026-12-30 | Supabase Edge Functions untuk Gemini (`ADR-03`) | Menghilangkan kebocoran `GEMINI_API_KEY` dari APK client | Wajib deploy Edge Function & Bearer JWT |
+| 2026-12-30 | Design System `DuwitkuColors` WCAG AA (`ADR-06`) | Mengatasi 200+ hardcoded color dan kontras rendah di Dark Mode | Perombakan UI konsisten di seluruh layar |
