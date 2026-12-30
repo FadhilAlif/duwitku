@@ -4,6 +4,7 @@ import 'package:duwitku/domain/models/transaction.dart';
 import 'package:duwitku/domain/use_cases/analytics_calculator.dart';
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
 import 'package:duwitku/ui/core/theme/app_typography.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
 import 'package:duwitku/ui/core/widgets/month_selector.dart';
 import 'package:duwitku/ui/features/analytics/providers/analytics_provider.dart';
 import 'package:duwitku/ui/features/analytics/widgets/analytics_loading_placeholder.dart';
@@ -18,7 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-/// Layar Analitik modular v4 (`<= 200` LOC), bebas hardcoded color.
+/// Layar Analitik modular v4.1 (`<= 240` LOC), bebas hardcoded color.
 class AnalyticsScreen extends ConsumerWidget {
   const AnalyticsScreen({super.key});
 
@@ -63,28 +64,16 @@ class AnalyticsScreen extends ConsumerWidget {
             children: [
               MonthSelector(
                 selectedMonth: selectedMonth,
+                padding: EdgeInsets.zero,
                 onPrevious: dateNotifier.previousMonth,
                 onNext: dateNotifier.nextMonth,
               ),
               const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<AnalyticsGranularity>(
-                  segments: const [
-                    ButtonSegment(
-                      value: AnalyticsGranularity.daily,
-                      label: Text('Harian'),
-                    ),
-                    ButtonSegment(
-                      value: AnalyticsGranularity.weekly,
-                      label: Text('Mingguan'),
-                    ),
-                  ],
-                  selected: {granularity},
-                  onSelectionChanged: (selection) => ref
-                      .read(analyticsGranularityProvider.notifier)
-                      .setGranularity(selection.first),
-                ),
+              _GranularityPillToggle(
+                granularity: granularity,
+                onChanged: (value) => ref
+                    .read(analyticsGranularityProvider.notifier)
+                    .setGranularity(value),
               ),
               const SizedBox(height: AppSpacing.lg),
               if (isLoading)
@@ -102,7 +91,7 @@ class AnalyticsScreen extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.error_outline,
+                          Icons.error_outline_rounded,
                           size: 48,
                           color: Theme.of(context).colorScheme.error,
                         ),
@@ -111,7 +100,7 @@ class AnalyticsScreen extends ConsumerWidget {
                         const SizedBox(height: AppSpacing.lg),
                         FilledButton.icon(
                           onPressed: refresh,
-                          icon: const Icon(Icons.refresh),
+                          icon: const Icon(Icons.refresh_rounded),
                           label: const Text('Coba Lagi'),
                         ),
                       ],
@@ -130,6 +119,67 @@ class AnalyticsScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _GranularityPillToggle extends StatelessWidget {
+  const _GranularityPillToggle({
+    required this.granularity,
+    required this.onChanged,
+  });
+
+  final AnalyticsGranularity granularity;
+  final ValueChanged<AnalyticsGranularity> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = context.duwitkuColors;
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Row(
+        children: [
+          for (final option in const [
+            (value: AnalyticsGranularity.daily, label: 'Harian'),
+            (value: AnalyticsGranularity.weekly, label: 'Mingguan'),
+          ])
+            Expanded(
+              child: InkWell(
+                onTap: () => onChanged(option.value),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: BoxDecoration(
+                    color: granularity == option.value
+                        ? colorScheme.primary
+                        : colors.surfaceElevated.withAlpha(0),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+                  ),
+                  child: Text(
+                    option.label,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: granularity == option.value
+                          ? colorScheme.onPrimary
+                          : colors.subtleText,
+                      fontWeight: granularity == option.value
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -157,7 +207,7 @@ class _AnalyticsSections extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionHeader(
-          icon: Icons.bar_chart,
+          icon: Icons.bar_chart_rounded,
           title: 'Tren Pemasukan & Pengeluaran',
           color: primary,
         ),
@@ -186,7 +236,7 @@ class _AnalyticsSections extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xl),
         _SectionHeader(
-          icon: Icons.pie_chart,
+          icon: Icons.pie_chart_rounded,
           title: 'Smart Overview',
           color: primary,
         ),
@@ -197,7 +247,7 @@ class _AnalyticsSections extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xl),
         _SectionHeader(
-          icon: Icons.trending_up,
+          icon: Icons.trending_up_rounded,
           title: 'Top Transaksi',
           color: primary,
         ),
@@ -206,7 +256,7 @@ class _AnalyticsSections extends StatelessWidget {
           transactions: transactions,
           categories: categories,
         ),
-        const SizedBox(height: 80),
+        const SizedBox(height: AppSpacing.xl),
       ],
     );
   }
