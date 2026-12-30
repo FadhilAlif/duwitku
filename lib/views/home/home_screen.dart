@@ -1,3 +1,4 @@
+import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/models/category.dart';
 import 'package:duwitku/models/wallet.dart';
 import 'package:duwitku/providers/category_provider.dart';
@@ -11,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:collection/collection.dart';
 
@@ -118,7 +118,7 @@ class HomeScreen extends ConsumerWidget {
                     TextButton(
                       onPressed: () async {
                         Navigator.pop(ctx);
-                        await Supabase.instance.client.auth.signOut();
+                        await ref.read(authRepositoryProvider).signOut();
                       },
                       child: const Text('Logout'),
                     ),

@@ -1,9 +1,21 @@
 import 'dart:async';
+
+import 'package:duwitku/core/utils/supabase_realtime_stream.dart';
 import 'package:duwitku/models/budget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class BudgetRepository {
-  final SupabaseClient _client = Supabase.instance.client;
+  BudgetRepository({SupabaseClient? client})
+    : _client = client ?? Supabase.instance.client;
+
+  final SupabaseClient _client;
+
+  String _formatDateOnly(DateTime date) {
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
+  }
 
   Stream<List<Budget>> streamBudgets(DateTime month) {
     final userId = _client.auth.currentUser?.id;
@@ -12,30 +24,47 @@ class BudgetRepository {
     }
 
     final monthStart = DateTime(month.year, month.month, 1);
-    final monthEnd = DateTime(month.year, month.month + 1, 0, 23, 59, 59);
+    final monthEnd = DateTime(month.year, month.month + 1, 0);
+    final monthStartIso = _formatDateOnly(monthStart);
+    final monthEndIso = _formatDateOnly(monthEnd);
 
-    // Workaround: Supabase stream has limited filtering.
-    // Fetch all user's budgets and filter on the client.
-    // For larger datasets, a database function (RPC) would be more performant.
-    return _client
-        .from('budgets')
-        .stream(primaryKey: ['id'])
-        .eq('user_id', userId)
-        .map((maps) {
-          final budgets = maps.map((map) => Budget.fromJson(map)).toList();
-          return budgets.where((b) {
-            final budgetStart = b.startDate;
-            final budgetEnd = b.endDate;
-            // Check for any overlap between the budget's date range and the selected month.
-            return budgetStart.isBefore(monthEnd) &&
-                budgetEnd.isAfter(monthStart);
-          }).toList();
-        });
+    // Overlap inklusif di sisi server (BR-15), aman untuk kolom DATE maupun TIMESTAMPTZ.
+    return createRealtimeQueryStream<List<Budget>>(
+      client: _client,
+      channelName: 'budgets_${userId}_$monthStartIso',
+      subscriptions: [
+        RealtimeTableSubscription(
+          table: 'budgets',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+        ),
+      ],
+      fetcher: () async {
+        final response = await _client
+            .from('budgets')
+            .select()
+            .eq('user_id', userId)
+            .lte('start_date', '${monthEndIso}T23:59:59.999Z')
+            .gte('end_date', monthStartIso);
+
+        return (response as List)
+            .map((map) => Budget.fromJson(map as Map<String, dynamic>))
+            .toList();
+      },
+    );
   }
 
   Future<void> createBudget(Budget budget) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('Pengguna tidak terautentikasi');
+    }
+
     final data = budget.toJson();
-    data['user_id'] = _client.auth.currentUser!.id;
+    data['user_id'] = userId;
     await _client.from('budgets').insert(data);
   }
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:duwitku/core/utils/supabase_realtime_stream.dart';
 import 'package:duwitku/models/transaction.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -26,21 +27,36 @@ class TransactionRepository {
       throw Exception('Pengguna tidak terautentikasi');
     }
 
-    // Workaround: Filter client-side if the analyzer has issues with Supabase builder methods.
-    return _client
-        .from('transactions')
-        .stream(primaryKey: ['id'])
-        .eq('user_id', userId)
-        .order('transaction_date', ascending: false)
-        .map((maps) {
-          final transactions = maps
-              .map((map) => Transaction.fromJson(map))
-              .toList();
-          return transactions.where((trx) {
-            return !trx.transactionDate.isBefore(startDate) &&
-                !trx.transactionDate.isAfter(endDate);
-          }).toList();
-        });
+    final startIso = _formatUtcMillis(startDate);
+    final endIso = _formatUtcMillis(endDate);
+
+    return createRealtimeQueryStream<List<Transaction>>(
+      client: _client,
+      channelName: 'transactions_range_$userId',
+      subscriptions: [
+        RealtimeTableSubscription(
+          table: 'transactions',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+        ),
+      ],
+      fetcher: () async {
+        final response = await _client
+            .from('transactions')
+            .select()
+            .eq('user_id', userId)
+            .gte('transaction_date', startIso)
+            .lte('transaction_date', endIso)
+            .order('transaction_date', ascending: false);
+
+        return (response as List)
+            .map((map) => Transaction.fromJson(map as Map<String, dynamic>))
+            .toList();
+      },
+    );
   }
 
   Stream<List<Transaction>> getTransactionsByWalletStream(String walletId) {
@@ -49,17 +65,32 @@ class TransactionRepository {
       throw Exception('Pengguna tidak terautentikasi');
     }
 
-    return _client
-        .from('transactions')
-        .stream(primaryKey: ['id'])
-        .eq('user_id', userId)
-        .order('transaction_date', ascending: false)
-        .map((maps) {
-          final transactions = maps
-              .map((map) => Transaction.fromJson(map))
-              .toList();
-          return transactions.where((t) => t.walletId == walletId).toList();
-        });
+    return createRealtimeQueryStream<List<Transaction>>(
+      client: _client,
+      channelName: 'transactions_wallet_${userId}_$walletId',
+      subscriptions: [
+        RealtimeTableSubscription(
+          table: 'transactions',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+        ),
+      ],
+      fetcher: () async {
+        final response = await _client
+            .from('transactions')
+            .select()
+            .eq('user_id', userId)
+            .eq('wallet_id', walletId)
+            .order('transaction_date', ascending: false);
+
+        return (response as List)
+            .map((map) => Transaction.fromJson(map as Map<String, dynamic>))
+            .toList();
+      },
+    );
   }
 
   Future<void> addTransaction(Transaction transaction) async {

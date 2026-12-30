@@ -1,15 +1,17 @@
+import 'package:duwitku/core/providers/auth_provider.dart';
+import 'package:duwitku/providers/profile_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-class InputPhoneScreen extends StatefulWidget {
+class InputPhoneScreen extends ConsumerStatefulWidget {
   const InputPhoneScreen({super.key});
 
   @override
-  State<InputPhoneScreen> createState() => _InputPhoneScreenState();
+  ConsumerState<InputPhoneScreen> createState() => _InputPhoneScreenState();
 }
 
-class _InputPhoneScreenState extends State<InputPhoneScreen> {
+class _InputPhoneScreenState extends ConsumerState<InputPhoneScreen> {
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
   bool _loading = false;
@@ -40,12 +42,19 @@ class _InputPhoneScreenState extends State<InputPhoneScreen> {
         phone = '62$phone';
       }
 
-      final userId = Supabase.instance.client.auth.currentUser!.id;
+      final user = ref.read(currentUserProvider);
+      if (user == null) {
+        throw Exception('Sesi login tidak ditemukan');
+      }
 
-      await Supabase.instance.client
-          .from('profiles')
-          .update({'phone_number': phone})
-          .eq('id', userId);
+      await ref
+          .read(profileRepositoryProvider)
+          .upsertPhoneNumber(
+            userId: user.id,
+            phoneNumber: phone,
+            email: user.email,
+            displayName: user.userMetadata?['full_name'] as String?,
+          );
 
       if (mounted) {
         context.go('/main');

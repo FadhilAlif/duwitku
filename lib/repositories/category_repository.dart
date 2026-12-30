@@ -1,9 +1,14 @@
 import 'dart:async';
+
+import 'package:duwitku/core/utils/supabase_realtime_stream.dart';
 import 'package:duwitku/models/category.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CategoryRepository {
-  final SupabaseClient _client = Supabase.instance.client;
+  CategoryRepository({SupabaseClient? client})
+    : _client = client ?? Supabase.instance.client;
+
+  final SupabaseClient _client;
 
   Stream<List<Category>> streamCategories() {
     final userId = _client.auth.currentUser?.id;
@@ -11,24 +16,24 @@ class CategoryRepository {
       throw Exception('Pengguna tidak terautentikasi');
     }
 
-    // Stream that combines user-specific categories and default categories
-    // Using a periodic refresh approach since Supabase stream doesn't support OR conditions well
-    return Stream.periodic(
-      const Duration(seconds: 1),
-    ).asyncMap((_) => _fetchCategories(userId)).distinct((previous, next) {
-      // Only emit if data actually changed
-      if (previous.length != next.length) return false;
-      for (int i = 0; i < previous.length; i++) {
-        if (previous[i] != next[i]) return false;
-      }
-      return true;
-    });
+    return createRealtimeQueryStream<List<Category>>(
+      client: _client,
+      channelName: 'categories_$userId',
+      subscriptions: const [RealtimeTableSubscription(table: 'categories')],
+      fetcher: () => _fetchCategories(userId),
+    );
+  }
+
+  Future<List<Category>> getCategories() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('Pengguna tidak terautentikasi');
+    }
+    return _fetchCategories(userId);
   }
 
   Future<List<Category>> _fetchCategories(String userId) async {
-    // Fetch categories that are either:
-    // 1. Owned by the current user (user_id = userId)
-    // 2. Default categories (is_default = true AND user_id is null)
+    // Ambil kategori milik user atau kategori bawaan (is_default = true & user_id IS NULL)
     final response = await _client
         .from('categories')
         .select()

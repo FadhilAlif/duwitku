@@ -1,3 +1,4 @@
+import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/models/transaction.dart';
 import 'package:duwitku/models/transaction_filter_state.dart';
 import 'package:duwitku/repositories/transaction_repository.dart';
@@ -6,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // 1. Transaction Repository Provider
 final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
-  return TransactionRepository();
+  return TransactionRepository(client: ref.watch(supabaseClientProvider));
 });
 
 // 2. Filter State Provider
@@ -76,6 +77,9 @@ final transactionFilterProvider =
 // 3. The main stream provider that watches the filter
 final filteredTransactionsStreamProvider =
     StreamProvider.autoDispose<List<Transaction>>((ref) {
+      final userId = ref.watch(currentUserIdProvider);
+      if (userId == null) return Stream.value(const <Transaction>[]);
+
       final transactionRepository = ref.watch(transactionRepositoryProvider);
       final filterState = ref.watch(transactionFilterProvider);
 
@@ -116,6 +120,9 @@ final filteredTransactionsStreamProvider =
 
 final previousMonthTransactionsStreamProvider =
     StreamProvider.autoDispose<List<Transaction>>((ref) {
+      final userId = ref.watch(currentUserIdProvider);
+      if (userId == null) return Stream.value(const <Transaction>[]);
+
       final transactionRepository = ref.watch(transactionRepositoryProvider);
       final filterState = ref.watch(transactionFilterProvider);
 
@@ -138,12 +145,18 @@ final previousMonthTransactionsStreamProvider =
     });
 
 final maxTransactionAmountProvider = FutureProvider.autoDispose<double>((ref) {
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null) return 0;
+
   final repository = ref.watch(transactionRepositoryProvider);
   return repository.getMaxTransactionAmount();
 });
 
 final walletTransactionsStreamProvider = StreamProvider.family
     .autoDispose<List<Transaction>, String>((ref, walletId) {
+      final userId = ref.watch(currentUserIdProvider);
+      if (userId == null) return Stream.value(const <Transaction>[]);
+
       final repository = ref.watch(transactionRepositoryProvider);
       return repository.getTransactionsByWalletStream(walletId);
     });

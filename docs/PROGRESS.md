@@ -6,7 +6,7 @@
 | **Tanggal Mulai** | 2026-12-30 |
 | **Target Selesai** | Bertahap (4 Prioritas: P0 → P1 → P2 → P3) |
 | **Status Keseluruhan** | 🟡 In Progress |
-| **Persentase Selesai** | ~10% (Audit & Paket Dokumentasi selesai) |
+| **Persentase Selesai** | ~40% (Fase 0–1 repo, Fase 2 repo & CI, dan Fase 3 selesai) |
 | **PIC / Penanggung Jawab** | Fadhil Alif & AI Coding Agent |
 | **Branch Target** | `reengineer/v4` (bercabang dari `development`) |
 
@@ -18,8 +18,8 @@
 |------|-----------|------------------------|--------|----------------|--------------|-----------|
 | **0** | P0 | Audit End-to-End, Dokumentasi Re-Engineering, Setup Branch & Staging | 🟡 In Progress | 2–3 jam | ~1 jam | Remote + Local |
 | **1** | P0 | Database Migrations, RLS & Atomic Postgres RPC (`wallet_transfers`) | 🟡 In Progress | 3–4 jam | ~1 jam | Remote + Supabase |
-| **2** | P0 | Keamanan AI (Edge Functions), Cleanup Dependency & GitHub Actions CI | 🔴 Belum | 3–4 jam | - | Remote + Local |
-| **3** | P0 | Core State Architecture (Auth-Aware Providers, DI Repo, Hapus Polling 1s) | 🔴 Belum | 2–3 jam | - | Remote |
+| **2** | P0 | Keamanan AI (Edge Functions), Cleanup Dependency & GitHub Actions CI | 🟡 In Progress | 3–4 jam | ~1 jam | Remote + Supabase |
+| **3** | P0 | Core State Architecture (Auth-Aware Providers, DI Repo, Hapus Polling 1s) | 🟢 Selesai | 2–3 jam | ~1 jam | Remote |
 | **4** | P1 | Bugfix Kritis Seluruh Fitur Eksisting (`T1.1`–`T1.6`) | 🔴 Belum | 1–2 hari | - | Remote + Local |
 | **5** | P1 | Automated Testing Suite (`test/domain`, `test/data`, `test/ui`) | 🔴 Belum | 1 hari | - | Remote / CI |
 | **6** | P2 | Refactor Feature-First, Pecah God Screens & Bangun Design System v4 | 🔴 Belum | 2 hari | - | Remote + Local |
@@ -68,30 +68,30 @@
 
 ## FASE 2 (P0) — Keamanan AI (Edge Functions), Cleanup & CI
 
-**Status**: 🔴 Belum
+**Status**: 🟡 In Progress (Menunggu Deploy Edge Functions & Secret)
 
-- [ ] Implementasi Supabase Edge Functions (`BR-13`):
-  - [ ] `supabase/functions/analyze-receipt`
-  - [ ] `supabase/functions/analyze-voice`
-  - [ ] `supabase/functions/ai-chat` (kerangka / endpoint untuk P3)
-- [ ] Set `GEMINI_API_KEY` di Supabase secrets & verifikasi autentikasi Bearer JWT.
-- [ ] Hapus `GEMINI_API_KEY` dari `.env` client dan asset APK; ganti panggilan di `gemini_service.dart` & `receipt_service.dart` ke `AiProxyService`.
-- [ ] Hapus 7 paket tak terpakai di `pubspec.yaml` (`http`, `image`, `image_cropper`, `material_symbols_icons`, `path`, `riverpod`, `riverpod_annotation` + `build_runner` bila tak dipakai) serta sisa `UCropActivity` di `AndroidManifest.xml`.
-- [ ] Hapus dead code `lib/views/auth/auth_screen.dart`.
-- [ ] Perketat aturan lint di `analysis_options.yaml` dan buat `.github/workflows/ci.yml` (`flutter analyze` + `flutter test`).
+- [x] Implementasi Supabase Edge Functions (`BR-13`):
+  - [x] `supabase/functions/analyze-receipt`
+  - [x] `supabase/functions/analyze-voice`
+  - [x] `supabase/functions/ai-chat` (kerangka / endpoint untuk P3)
+- [ ] Set `GEMINI_API_KEY` di Supabase secrets & verifikasi autentikasi Bearer JWT. *(Panduan tersedia di `supabase/README.md`.)*
+- [x] Hapus `GEMINI_API_KEY` dari `.env` client dan asset APK; ganti panggilan di `gemini_service.dart` & `receipt_service.dart` ke `AiProxyService`.
+- [x] Hapus 7 paket tak terpakai di `pubspec.yaml` (`http`, `image`, `image_cropper`, `material_symbols_icons`, `path`, `riverpod`, `riverpod_annotation` + `build_runner` bila tak dipakai) serta sisa `UCropActivity` di `AndroidManifest.xml`.
+- [x] Hapus dead code `lib/views/auth/auth_screen.dart`.
+- [x] Perketat aturan lint di `analysis_options.yaml` dan buat `.github/workflows/ci.yml` (`flutter analyze` + `flutter test`).
 
 ---
 
 ## FASE 3 (P0) — Core State Architecture & Dependency Injection
 
-**Status**: 🔴 Belum
+**Status**: 🟢 Selesai
 
-- [ ] Buat `supabaseClientProvider`, `authStateProvider`, dan `currentUserIdProvider` di `lib/core/providers/`.
-- [ ] Sambungkan seluruh data provider ke `currentUserIdProvider` agar ganti akun/logout otomatis mereset state (`BR-16`).
-- [ ] Suntikkan `SupabaseClient` via constructor di seluruh repository (mudah di-mock).
-- [ ] Hapus pemanggilan `Supabase.instance.client` langsung dari 8 file view.
-- [ ] Hapus polling `Stream.periodic(1s)` pada `CategoryRepository` — ganti dengan `AsyncNotifier` + cache + Realtime listener.
-- [ ] Ubah query transaksi & anggaran agar terfilter di server (bukan full-table stream client-side) & selesaikan N+1 query di `WalletGroupRepository`.
+- [x] Buat `supabaseClientProvider`, `authStateProvider`, dan `currentUserIdProvider` di `lib/core/providers/`.
+- [x] Sambungkan seluruh data provider ke `currentUserIdProvider` agar ganti akun/logout otomatis mereset state (`BR-16`).
+- [x] Suntikkan `SupabaseClient` via constructor di seluruh repository (mudah di-mock).
+- [x] Hapus pemanggilan `Supabase.instance.client` langsung dari 8 file view.
+- [x] Hapus polling `Stream.periodic(1s)` pada `CategoryRepository` — ganti dengan `createRealtimeQueryStream` (Realtime listener + debounce).
+- [x] Ubah query transaksi & anggaran agar terfilter di server (bukan full-table stream client-side) & selesaikan N+1 query di `WalletGroupRepository`.
 
 ---
 
@@ -177,6 +177,9 @@
 - Selesai mengaudit repositori publik `FadhilAlif/duwitku-bot` dan branch `origin/feat/notification` (`7e41a8f`); keputusan akhir: gunakan 5 Postgres RPC atomik tanpa DB trigger agar aman dari *double-deduct*.
 - Branch `reengineer/v4` dibuat dari `development` dan paket dokumentasi di-push ke remote GitHub.
 - Selesai Fase 1 sisi repo: `supabase/migrations/202612300001_baseline_schema_and_rls.sql`, `202612300002_add_wallet_transfers.sql`, `202612300003_atomic_rpcs.sql`, `supabase/README.md`, model `WalletTransfer`, integrasi 5 RPC atomik di `TransactionRepository` & `WalletRepository`, `walletTransfersStreamProvider`, serta field catatan di `TransferScreen`.
+
+- Selesai Fase 2 sisi repo & CI: membuat 3 Supabase Edge Functions Gemini (`analyze-receipt`, `analyze-voice`, `ai-chat`) + helper `_shared/`, `AiProxyService`, memigrasikan `GeminiService` & `ReceiptService` (hapus `GEMINI_API_KEY` dari client `.env.example`), menghapus 7 paket mati + `build_runner` + `UCropActivity` + `auth_screen.dart`, memperketat `analysis_options.yaml`, menambah `.github/workflows/ci.yml`, dan unit test awal `test/models/wallet_transfer_test.dart` (5/5 lulus).
+- Selesai Fase 3: membangun `supabase_realtime_stream.dart`, `AuthRepository`, `auth_provider.dart` (`supabaseClientProvider`, `authStateProvider`, `currentUserProvider`, `currentUserIdProvider`), DI constructor di seluruh repository, menghapus polling 1s `CategoryRepository`, filter server-side untuk transaksi & anggaran, perbaikan N+1 di `WalletGroupRepository`, menghubungkan seluruh provider ke `currentUserIdProvider` (`BR-16`), mengubah `router` ke `routerProvider`, menghapus seluruh `Supabase.instance` dari `lib/views/`, serta menghapus `auth_presenter.dart`.
 
 ---
 

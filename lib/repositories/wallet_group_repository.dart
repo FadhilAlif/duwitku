@@ -1,45 +1,74 @@
+import 'package:duwitku/core/utils/supabase_realtime_stream.dart';
 import 'package:duwitku/models/wallet_group.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class WalletGroupRepository {
-  final SupabaseClient _client = Supabase.instance.client;
+  WalletGroupRepository({SupabaseClient? client})
+    : _client = client ?? Supabase.instance.client;
+
+  final SupabaseClient _client;
 
   /// Stream semua grup dompet milik user beserta wallet member IDs.
+  /// Menggunakan single batch query `.inFilter` (bebas N+1) dan dua langganan Realtime.
   Stream<List<WalletGroup>> getGroupsStream() {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
       throw Exception('Pengguna tidak terautentikasi');
     }
 
-    // Stream dari tabel wallet_groups
-    final groupsStream = _client
+    return createRealtimeQueryStream<List<WalletGroup>>(
+      client: _client,
+      channelName: 'wallet_groups_$userId',
+      subscriptions: [
+        RealtimeTableSubscription(
+          table: 'wallet_groups',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+        ),
+        const RealtimeTableSubscription(table: 'wallet_group_members'),
+      ],
+      fetcher: () => _fetchGroupsWithMembers(userId),
+    );
+  }
+
+  Future<List<WalletGroup>> _fetchGroupsWithMembers(String userId) async {
+    final groupsResponse = await _client
         .from('wallet_groups')
-        .stream(primaryKey: ['id'])
+        .select()
         .eq('user_id', userId)
         .order('created_at', ascending: true);
 
-    // Untuk setiap emit, fetch members secara terpisah
-    return groupsStream.asyncMap((groupMaps) async {
-      final groups = <WalletGroup>[];
+    final groupMaps = (groupsResponse as List)
+        .map((e) => e as Map<String, dynamic>)
+        .toList();
 
-      for (final groupMap in groupMaps) {
-        final groupId = groupMap['id'] as String;
+    if (groupMaps.isEmpty) return [];
 
-        // Fetch member wallet IDs untuk grup ini
-        final membersResponse = await _client
-            .from('wallet_group_members')
-            .select('wallet_id')
-            .eq('group_id', groupId);
+    final groupIds = groupMaps.map((g) => g['id'] as String).toList();
 
-        final walletIds = (membersResponse as List)
-            .map((m) => m['wallet_id'] as String)
-            .toList();
+    final membersResponse = await _client
+        .from('wallet_group_members')
+        .select('group_id, wallet_id')
+        .inFilter('group_id', groupIds);
 
-        groups.add(WalletGroup.fromJson(groupMap, walletIds: walletIds));
-      }
+    final membersByGroup = <String, List<String>>{};
+    for (final row in (membersResponse as List)) {
+      final map = row as Map<String, dynamic>;
+      final groupId = map['group_id'] as String;
+      final walletId = map['wallet_id'] as String;
+      membersByGroup.putIfAbsent(groupId, () => []).add(walletId);
+    }
 
-      return groups;
-    });
+    return groupMaps.map((groupMap) {
+      final groupId = groupMap['id'] as String;
+      return WalletGroup.fromJson(
+        groupMap,
+        walletIds: membersByGroup[groupId] ?? const [],
+      );
+    }).toList();
   }
 
   /// Buat grup baru dengan daftar wallet.

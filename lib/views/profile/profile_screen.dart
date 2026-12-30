@@ -1,15 +1,15 @@
+import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/views/profile/widgets/profile_header.dart';
 import 'package:duwitku/views/profile/widgets/profile_menu_item.dart';
 import 'package:duwitku/views/profile/widgets/profile_section_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
-  void _showSignOutDialog(BuildContext context) async {
+  void _showSignOutDialog(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -33,7 +33,7 @@ class ProfileScreen extends ConsumerWidget {
     );
 
     if (confirmed == true) {
-      await Supabase.instance.client.auth.signOut();
+      await ref.read(authRepositoryProvider).signOut();
       // The router's refreshListenable will handle navigation
     }
   }
@@ -88,7 +88,7 @@ class ProfileScreen extends ConsumerWidget {
               iconColor: Theme.of(context).colorScheme.error,
               textColor: Theme.of(context).colorScheme.error,
               showDivider: false,
-              onTap: () => _showSignOutDialog(context),
+              onTap: () => _showSignOutDialog(context, ref),
             ),
             const SizedBox(height: 32),
             Center(

@@ -1,33 +1,36 @@
+import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/models/wallet.dart';
 import 'package:duwitku/models/wallet_transfer.dart';
 import 'package:duwitku/repositories/wallet_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final walletRepositoryProvider = Provider<WalletRepository>((ref) {
-  return WalletRepository();
+  return WalletRepository(client: ref.watch(supabaseClientProvider));
 });
 
 final walletsStreamProvider = StreamProvider.autoDispose<List<Wallet>>((ref) {
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null) return Stream.value(const <Wallet>[]);
+
   final repository = ref.watch(walletRepositoryProvider);
   return repository.getWalletsStream();
 });
 
 final walletTransfersStreamProvider =
     StreamProvider.autoDispose<List<WalletTransfer>>((ref) {
+      final userId = ref.watch(currentUserIdProvider);
+      if (userId == null) return Stream.value(const <WalletTransfer>[]);
+
       final repository = ref.watch(walletRepositoryProvider);
       return repository.getTransfersStream();
     });
 
-// Provider untuk menghitung total aset dari semua wallet aktif
-// Catatan: initial_balance sudah mencerminkan saldo riil (initial + semua transaksi)
-// karena setiap add/update/delete transaksi sudah mengupdate initial_balance di repository
+// Provider untuk menghitung total aset dari semua wallet aktif (BR-06)
 final totalAssetsProvider = StreamProvider.autoDispose<double>((ref) {
   final walletsStream = ref.watch(walletsStreamProvider);
 
   return walletsStream.when(
     data: (wallets) async* {
-      // Hitung total dari semua wallet aktif
-      // initial_balance sudah termasuk semua transaksi yang pernah terjadi
       final totalAssets = wallets
           .where((w) => w.isActive)
           .fold(0.0, (sum, wallet) => sum + wallet.initialBalance);

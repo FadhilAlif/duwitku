@@ -1,15 +1,17 @@
+import 'package:duwitku/core/providers/auth_provider.dart';
+import 'package:duwitku/providers/profile_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _animation;
@@ -39,26 +41,18 @@ class _SplashScreenState extends State<SplashScreen>
       return;
     }
 
-    final session = Supabase.instance.client.auth.currentSession;
+    final session = ref.read(authRepositoryProvider).currentSession;
     if (session != null) {
       try {
-        final userId = session.user.id;
-        final data = await Supabase.instance.client
-            .from('profiles')
-            .select('phone_number')
-            .eq('id', userId)
-            .maybeSingle();
+        final phoneNumber = await ref
+            .read(profileRepositoryProvider)
+            .getPhoneNumber(session.user.id);
 
-        if (data == null) {
-          // Profile row missing, treat as phone missing
-          if (mounted) context.go('/input_phone');
+        if (!mounted) return;
+        if (phoneNumber == null || phoneNumber.isEmpty) {
+          context.go('/input_phone');
         } else {
-          final phoneNumber = data['phone_number'] as String?;
-          if (phoneNumber == null || phoneNumber.isEmpty) {
-            if (mounted) context.go('/input_phone');
-          } else {
-            if (mounted) context.go('/main');
-          }
+          context.go('/main');
         }
       } catch (e) {
         // Fallback to main if error occurs to avoid blocking user

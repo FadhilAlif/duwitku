@@ -1,12 +1,13 @@
+import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/models/budget.dart';
 import 'package:duwitku/models/transaction.dart';
+import 'package:duwitku/providers/transaction_provider.dart';
 import 'package:duwitku/repositories/budget_repository.dart';
-import 'package:duwitku/repositories/transaction_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Provider for the BudgetRepository
 final budgetRepositoryProvider = Provider<BudgetRepository>((ref) {
-  return BudgetRepository();
+  return BudgetRepository(client: ref.watch(supabaseClientProvider));
 });
 
 // State Notifier for the selected month
@@ -35,6 +36,9 @@ final budgetMonthProvider = NotifierProvider<BudgetMonthNotifier, DateTime>(() {
 
 // StreamProvider for budgets based on the selected month
 final budgetsStreamProvider = StreamProvider.autoDispose<List<Budget>>((ref) {
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null) return Stream.value(const <Budget>[]);
+
   final budgetRepository = ref.watch(budgetRepositoryProvider);
   final selectedMonth = ref.watch(budgetMonthProvider);
   return budgetRepository.streamBudgets(selectedMonth);
@@ -43,7 +47,10 @@ final budgetsStreamProvider = StreamProvider.autoDispose<List<Budget>>((ref) {
 // StreamProvider for transactions based on the selected budget month
 final budgetTransactionsStreamProvider =
     StreamProvider.autoDispose<List<Transaction>>((ref) {
-      final transactionRepository = TransactionRepository();
+      final userId = ref.watch(currentUserIdProvider);
+      if (userId == null) return Stream.value(const <Transaction>[]);
+
+      final transactionRepository = ref.watch(transactionRepositoryProvider);
       final selectedMonth = ref.watch(budgetMonthProvider);
 
       final startDate = DateTime(selectedMonth.year, selectedMonth.month, 1);

@@ -1,3 +1,4 @@
+import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/models/category.dart';
 import 'package:duwitku/models/transaction.dart';
 import 'package:duwitku/providers/category_provider.dart';
@@ -158,6 +159,9 @@ class _MonthSelector extends ConsumerWidget {
 
 final analyticsTransactionsProvider = StreamProvider.family
     .autoDispose<List<Transaction>, DateTimeRange>((ref, range) {
+      final userId = ref.watch(currentUserIdProvider);
+      if (userId == null) return Stream.value(const <Transaction>[]);
+
       final repository = ref.watch(transactionRepositoryProvider);
       return repository.getTransactionsStream(
         startDate: range.start,

@@ -1,38 +1,23 @@
-import 'package:duwitku/presenters/auth_presenter.dart';
+import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/widgets/app_logo.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:sign_in_button/sign_in_button.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _loading = false;
-  late final AuthPresenter _authPresenter;
-
-  @override
-  void initState() {
-    super.initState();
-    _authPresenter = AuthPresenter(
-      context,
-      onLoadingChanged: () {
-        if (mounted) {
-          setState(() {
-            _loading = !_loading;
-          });
-        }
-      },
-    );
-  }
 
   @override
   void dispose() {
@@ -41,41 +26,55 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Theme.of(context).colorScheme.error,
+      ),
+    );
+  }
+
   Future<void> _login() async {
-    if (_formKey.currentState!.validate()) {
-      setState(() {
-        _loading = true;
-      });
-      try {
-        await Supabase.instance.client.auth.signInWithPassword(
-          email: _emailController.text,
-          password: _passwordController.text,
-        );
-        if (mounted) {
-          context.go('/');
-        }
-      } on AuthException catch (error) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error.message),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      } catch (error) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Terjadi kesalahan tak terduga'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
-      } finally {
-        if (mounted) {
-          setState(() {
-            _loading = false;
-          });
-        }
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _loading = true);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .signInWithPassword(
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+          );
+      if (mounted) {
+        context.go('/');
+      }
+    } on AuthException catch (error) {
+      _showError(error.message);
+    } catch (_) {
+      _showError('Terjadi kesalahan tak terduga');
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      await ref.read(authRepositoryProvider).signInWithGoogle();
+    } on AuthException catch (e) {
+      _showError('Gagal masuk dengan Google: ${e.message}');
+    } on Exception catch (e) {
+      _showError(e.toString());
+    } catch (e) {
+      _showError('Terjadi kesalahan tak terduga: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
       }
     }
   }
@@ -287,7 +286,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         )
                       : SignInButton(
                           Buttons.google,
-                          onPressed: _authPresenter.signInWithGoogle,
+                          onPressed: _signInWithGoogle,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),

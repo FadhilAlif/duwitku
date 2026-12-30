@@ -1,10 +1,10 @@
+import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/models/user_profile.dart';
 import 'package:duwitku/providers/profile_provider.dart';
 import 'package:duwitku/providers/wallet_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -35,9 +35,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       _displayNameController.text = profile.displayName ?? '';
       _phoneController.text = profile.phoneNumber ?? '';
       _emailController.text =
-          profile.email ??
-          Supabase.instance.client.auth.currentUser?.email ??
-          '';
+          profile.email ?? ref.read(currentUserProvider)?.email ?? '';
       _selectedDefaultWalletId = profile.defaultWalletId;
       _isInitialized = true;
     }
@@ -98,7 +96,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       body: profileAsync.when(
         data: (profile) {
           _initializeControllers(profile);
-          final user = Supabase.instance.client.auth.currentUser;
+          final user = ref.watch(currentUserProvider);
           final userAvatarUrl = user?.userMetadata?['avatar_url'] as String?;
 
           return SingleChildScrollView(
