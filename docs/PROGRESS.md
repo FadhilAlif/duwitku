@@ -6,7 +6,7 @@
 | **Tanggal Mulai** | 2026-12-30 |
 | **Target Selesai** | Bertahap (4 Prioritas: P0 → P1 → P2 → P3) |
 | **Status Keseluruhan** | 🟡 In Progress |
-| **Persentase Selesai** | ~50% (Fase 0–2 repo & CI, Fase 3, dan Fase 4 selesai) |
+| **Persentase Selesai** | ~60% (Fase 0–2 repo & CI, Fase 3, Fase 4, dan Fase 5 selesai) |
 | **PIC / Penanggung Jawab** | Fadhil Alif & AI Coding Agent |
 | **Branch Target** | `reengineer/v4` (bercabang dari `development`) |
 
@@ -21,7 +21,7 @@
 | **2** | P0 | Keamanan AI (Edge Functions), Cleanup Dependency & GitHub Actions CI | 🟡 In Progress | 3–4 jam | ~1 jam | Remote + Supabase |
 | **3** | P0 | Core State Architecture (Auth-Aware Providers, DI Repo, Hapus Polling 1s) | 🟢 Selesai | 2–3 jam | ~1 jam | Remote |
 | **4** | P1 | Bugfix Kritis Seluruh Fitur Eksisting (`T1.1`–`T1.6`) | 🟢 Selesai | 1–2 hari | ~1 jam | Remote + Local |
-| **5** | P1 | Automated Testing Suite (`test/domain`, `test/data`, `test/ui`) | 🔴 Belum | 1 hari | - | Remote / CI |
+| **5** | P1 | Automated Testing Suite (`test/domain`, `test/data`, `test/ui`) | 🟢 Selesai | 1 hari | ~1 jam | Remote / CI |
 | **6** | P2 | Refactor Feature-First, Pecah God Screens & Bangun Design System v4 | 🔴 Belum | 2 hari | - | Remote + Local |
 | **7** | P2–P3 | Rombak UI End-to-End (Hot Reload) & Fitur Baru P3 | 🔴 Belum | 3–5 hari | - | **Local** + Remote |
 | **8** | P3 | Release Readiness Android/iOS, Sync README & Final Audit | 🔴 Belum | 1 hari | - | Local |
@@ -110,13 +110,13 @@
 
 ## FASE 5 (P1) — Automated Testing Suite
 
-**Status**: 🔴 Belum
+**Status**: 🟢 Selesai
 
-- [ ] Tambahkan `mocktail` di `dev_dependencies`.
-- [ ] Unit test domain (`test/domain/`): parsing `SourceType`, `PhoneNormalizer`, `WalletAssetsCalculator`, `BudgetProgressCalculator`, `AnalyticsCalculator`.
-- [ ] Unit test repository (`test/data/`): `TransactionRepository`, `WalletRepository`, `CategoryRepository`, `ProfileRepository`, `BudgetRepository` dengan mock `SupabaseClient`.
-- [ ] Widget test alur kritis (`test/ui/`): `TransactionFormScreen` (validasi & anti double-submit), `TransactionFilterSheet` (reset `amountRange`), dan guard navigasi Auth.
-- [ ] Seluruh `flutter test` lulus 100% di lokal & GitHub Actions CI.
+- [x] Tambahkan `mocktail` di `dev_dependencies`.
+- [x] Unit test domain (`test/domain/`): parsing `SourceType`, `PhoneNormalizer`, `WalletAssetsCalculator`, `BudgetProgressCalculator`, `AnalyticsCalculator`.
+- [x] Unit test repository (`test/data/`): `TransactionRepository`, `WalletRepository`, `CategoryRepository`, `ProfileRepository`, `BudgetRepository` dengan mock `SupabaseClient`.
+- [x] Widget test alur kritis (`test/ui/`): `TransactionFormScreen` (validasi & anti double-submit), `TransactionFilterSheet` (reset `amountRange`), dan guard navigasi Auth.
+- [x] Seluruh `flutter test` lulus 100% di lokal & GitHub Actions CI.
 
 ---
 
@@ -181,6 +181,7 @@
 - Selesai Fase 2 sisi repo & CI: membuat 3 Supabase Edge Functions Gemini (`analyze-receipt`, `analyze-voice`, `ai-chat`) + helper `_shared/`, `AiProxyService`, memigrasikan `GeminiService` & `ReceiptService` (hapus `GEMINI_API_KEY` dari client `.env.example`), menghapus 7 paket mati + `build_runner` + `UCropActivity` + `auth_screen.dart`, memperketat `analysis_options.yaml`, menambah `.github/workflows/ci.yml`, dan unit test awal `test/models/wallet_transfer_test.dart` (5/5 lulus).
 - Selesai Fase 3: membangun `supabase_realtime_stream.dart`, `AuthRepository`, `auth_provider.dart` (`supabaseClientProvider`, `authStateProvider`, `currentUserProvider`, `currentUserIdProvider`), DI constructor di seluruh repository, menghapus polling 1s `CategoryRepository`, filter server-side untuk transaksi & anggaran, perbaikan N+1 di `WalletGroupRepository`, menghubungkan seluruh provider ke `currentUserIdProvider` (`BR-16`), mengubah `router` ke `routerProvider`, menghapus seluruh `Supabase.instance` dari `lib/views/`, serta menghapus `auth_presenter.dart`.
 - Selesai Fase 4 (`T1.1`–`T1.6`): memisahkan `homeSelectedMonthProvider` & `daily_summary_calculator` + daftar 10 transaksi terbaru & error state di Beranda (`BR-07`), memperbaiki Form Transaksi (loading guard `BR-11`, pilihan dompet aktif reaktif, kategori edit tidak ditimpa balik, format ribuan & `_formatDate`), memperbaiki filter `amountRange` reset + sinkronisasi pencarian + `TransactionListItem` bersama dengan rollback `DismissiblePane` & listener `DELETE` di `createRealtimeQueryStream`, menambah `PhoneNormalizer` (`BR-10`), `firstOrNull`/`maybeSingle` di `ProfileRepository`, sanitasi dompet default nonaktif/terhapus, fallback aman `SourceType` (`BR-14`), menyatukan rumus Total Aset lewat `WalletAssetsCalculator` (`BR-06`), membuat `WalletDetailScreen` reaktif, menambah `BudgetCalculator` (`BR-15`) & mencegah mutasi list di `build()`, membenahi `VoiceInputScreen` (enum status & guard `mounted`), membalik urutan OCR-sebelum-upload + pembersihan foto yatim (`BR-13`) di `ReceiptService`/`PreviewScreen`, memigrasikan `Navigator.push` scan struk ke `GoRouter` (`/scan_struk/preview`), serta menambah unit test `test/domain/fase4_bugfixes_test.dart` (total 16/16 lulus, 0 error/warning di `flutter analyze`).
+- Selesai Fase 5: menambahkan `mocktail: ^1.0.4`, menaikkan `sign_in_button` ke `^5.0.0` (menarik `font_awesome_flutter` 11.0.0 yang kompatibel dengan `final class IconData` di Flutter 3.50), membuat kalkulator domain murni `BudgetProgressCalculator` dan `AnalyticsCalculator`, mock harness `test/helpers/mock_supabase.dart`, melengkapi unit test domain (`budget_progress_calculator_test.dart`, `analytics_calculator_test.dart`), 5 suite repository di `test/data/` (`transaction`, `wallet`, `category`, `profile`, `budget`), serta 3 widget test alur kritis di `test/ui/` (`transaction_form_screen_test.dart`, `transaction_filter_sheet_test.dart`, `auth_navigation_guard_test.dart`) — format check strict lolos (97 file), `flutter analyze --no-fatal-infos` exit 0 (0 error/warning), dan seluruh **64/64 test lulus**.
 
 ---
 
