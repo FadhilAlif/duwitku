@@ -2,10 +2,10 @@ import 'package:duwitku/core/utils/phone_normalizer.dart';
 import 'package:duwitku/domain/use_cases/budget_calculator.dart';
 import 'package:duwitku/domain/use_cases/daily_summary_calculator.dart';
 import 'package:duwitku/domain/use_cases/wallet_assets_calculator.dart';
-import 'package:duwitku/models/transaction.dart';
-import 'package:duwitku/models/transaction_filter_state.dart';
-import 'package:duwitku/models/wallet.dart';
-import 'package:duwitku/services/receipt_service.dart';
+import 'package:duwitku/domain/models/transaction.dart';
+import 'package:duwitku/domain/models/transaction_filter_state.dart';
+import 'package:duwitku/domain/models/wallet.dart';
+import 'package:duwitku/data/services/receipt_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

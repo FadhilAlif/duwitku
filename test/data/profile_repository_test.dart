@@ -1,5 +1,5 @@
-import 'package:duwitku/models/user_profile.dart';
-import 'package:duwitku/repositories/profile_repository.dart';
+import 'package:duwitku/domain/models/user_profile.dart';
+import 'package:duwitku/data/repositories/profile_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/mock_supabase.dart';

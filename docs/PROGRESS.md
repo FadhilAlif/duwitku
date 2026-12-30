@@ -6,7 +6,7 @@
 | **Tanggal Mulai** | 2026-12-30 |
 | **Target Selesai** | Bertahap (4 Prioritas: P0 → P1 → P2 → P3) |
 | **Status Keseluruhan** | 🟡 In Progress |
-| **Persentase Selesai** | ~60% (Fase 0–2 repo & CI, Fase 3, Fase 4, dan Fase 5 selesai) |
+| **Persentase Selesai** | ~75% (Fase 0–2 repo & CI, Fase 3–6 selesai) |
 | **PIC / Penanggung Jawab** | Fadhil Alif & AI Coding Agent |
 | **Branch Target** | `reengineer/v4` (bercabang dari `development`) |
 
@@ -22,7 +22,7 @@
 | **3** | P0 | Core State Architecture (Auth-Aware Providers, DI Repo, Hapus Polling 1s) | 🟢 Selesai | 2–3 jam | ~1 jam | Remote |
 | **4** | P1 | Bugfix Kritis Seluruh Fitur Eksisting (`T1.1`–`T1.6`) | 🟢 Selesai | 1–2 hari | ~1 jam | Remote + Local |
 | **5** | P1 | Automated Testing Suite (`test/domain`, `test/data`, `test/ui`) | 🟢 Selesai | 1 hari | ~1 jam | Remote / CI |
-| **6** | P2 | Refactor Feature-First, Pecah God Screens & Bangun Design System v4 | 🔴 Belum | 2 hari | - | Remote + Local |
+| **6** | P2 | Refactor Feature-First, Pecah God Screens & Bangun Design System v4 | 🟢 Selesai | 2 hari | ~2 jam | Remote + Local |
 | **7** | P2–P3 | Rombak UI End-to-End (Hot Reload) & Fitur Baru P3 | 🔴 Belum | 3–5 hari | - | **Local** + Remote |
 | **8** | P3 | Release Readiness Android/iOS, Sync README & Final Audit | 🔴 Belum | 1 hari | - | Local |
 
@@ -122,14 +122,14 @@
 
 ## FASE 6 (P2) — Refactor Arsitektur & Design System v4
 
-**Status**: 🔴 Belum
+**Status**: 🟢 Selesai
 
-- [ ] Migrasikan struktur folder ke `lib/core`, `lib/domain`, `lib/data`, `lib/ui/core`, `lib/ui/features`.
-- [ ] Migrasikan `MainNavigationScreen` ke `GoRouter` `StatefulShellRoute.indexedStack` (hapus delay 2 detik di `SplashScreen`).
-- [ ] Pecah `analytics_screen.dart` (2.077 LOC) menjadi 7 file widget modular (≤ 400 LOC) + `AnalyticsCalculator`.
-- [ ] Satukan `receipt_review_screen.dart` (882 LOC) & `voice_input_review_screen.dart` (929 LOC) menjadi 1 `TransactionBatchReviewScreen`.
-- [ ] Bangun Design System v4: `AppTheme`, `DuwitkuColors` (`ThemeExtension` WCAG AA), `AppTypography`, `AppSpacing`, dan shared widgets (`DuwitkuCard`, `CurrencyText`, `MonthSelector`, `TransactionTile`, `AsyncStateView`).
-- [ ] Tambah persistensi `SharedPreferences` untuk `ThemeMode` dan toggle sembunyikan saldo.
+- [x] Migrasikan struktur folder ke `lib/core`, `lib/domain`, `lib/data`, `lib/ui/core`, `lib/ui/features`.
+- [x] Migrasikan `MainNavigationScreen` ke `GoRouter` `StatefulShellRoute.indexedStack` (hapus delay 2 detik di `SplashScreen`).
+- [x] Pecah `analytics_screen.dart` (2.077 LOC) menjadi 7 file widget modular (≤ 400 LOC) + `AnalyticsCalculator`.
+- [x] Satukan `receipt_review_screen.dart` (882 LOC) & `voice_input_review_screen.dart` (929 LOC) menjadi 1 `TransactionBatchReviewScreen`.
+- [x] Bangun Design System v4: `AppTheme`, `DuwitkuColors` (`ThemeExtension` WCAG AA), `AppTypography`, `AppSpacing`, dan shared widgets (`DuwitkuCard`, `CurrencyText`, `MonthSelector`, `TransactionTile`, `AsyncStateView`).
+- [x] Tambah persistensi `SharedPreferences` untuk `ThemeMode` dan toggle sembunyikan saldo.
 
 ---
 
@@ -182,6 +182,7 @@
 - Selesai Fase 3: membangun `supabase_realtime_stream.dart`, `AuthRepository`, `auth_provider.dart` (`supabaseClientProvider`, `authStateProvider`, `currentUserProvider`, `currentUserIdProvider`), DI constructor di seluruh repository, menghapus polling 1s `CategoryRepository`, filter server-side untuk transaksi & anggaran, perbaikan N+1 di `WalletGroupRepository`, menghubungkan seluruh provider ke `currentUserIdProvider` (`BR-16`), mengubah `router` ke `routerProvider`, menghapus seluruh `Supabase.instance` dari `lib/views/`, serta menghapus `auth_presenter.dart`.
 - Selesai Fase 4 (`T1.1`–`T1.6`): memisahkan `homeSelectedMonthProvider` & `daily_summary_calculator` + daftar 10 transaksi terbaru & error state di Beranda (`BR-07`), memperbaiki Form Transaksi (loading guard `BR-11`, pilihan dompet aktif reaktif, kategori edit tidak ditimpa balik, format ribuan & `_formatDate`), memperbaiki filter `amountRange` reset + sinkronisasi pencarian + `TransactionListItem` bersama dengan rollback `DismissiblePane` & listener `DELETE` di `createRealtimeQueryStream`, menambah `PhoneNormalizer` (`BR-10`), `firstOrNull`/`maybeSingle` di `ProfileRepository`, sanitasi dompet default nonaktif/terhapus, fallback aman `SourceType` (`BR-14`), menyatukan rumus Total Aset lewat `WalletAssetsCalculator` (`BR-06`), membuat `WalletDetailScreen` reaktif, menambah `BudgetCalculator` (`BR-15`) & mencegah mutasi list di `build()`, membenahi `VoiceInputScreen` (enum status & guard `mounted`), membalik urutan OCR-sebelum-upload + pembersihan foto yatim (`BR-13`) di `ReceiptService`/`PreviewScreen`, memigrasikan `Navigator.push` scan struk ke `GoRouter` (`/scan_struk/preview`), serta menambah unit test `test/domain/fase4_bugfixes_test.dart` (total 16/16 lulus, 0 error/warning di `flutter analyze`).
 - Selesai Fase 5: menambahkan `mocktail: ^1.0.4`, menaikkan `sign_in_button` ke `^5.0.0` (menarik `font_awesome_flutter` 11.0.0 yang kompatibel dengan `final class IconData` di Flutter 3.50), membuat kalkulator domain murni `BudgetProgressCalculator` dan `AnalyticsCalculator`, mock harness `test/helpers/mock_supabase.dart`, melengkapi unit test domain (`budget_progress_calculator_test.dart`, `analytics_calculator_test.dart`), 5 suite repository di `test/data/` (`transaction`, `wallet`, `category`, `profile`, `budget`), serta 3 widget test alur kritis di `test/ui/` (`transaction_form_screen_test.dart`, `transaction_filter_sheet_test.dart`, `auth_navigation_guard_test.dart`) — format check strict lolos (97 file), `flutter analyze --no-fatal-infos` exit 0 (0 error/warning), dan seluruh **64/64 test lulus**.
+- Selesai Fase 6: memigrasikan struktur folder `lib/` ke arsitektur v4 Feature-First (`core/`, `data/`, `domain/`, `ui/core/`, `ui/features/`), memigrasikan navigasi utama ke `GoRouter` `StatefulShellRoute.indexedStack` (`MainShellScreen`) dengan `NoTransitionPage` pada `/` dan shell root (mencegah `Duplicate GlobalKey` saat redirect cepat) serta menghapus delay 2 detik di `SplashScreen` (`ADR-05`), memecah `analytics_screen.dart` (2.081 LOC) menjadi 10 file modular ≤ 236 LOC (`analytics_screen.dart`, `analytics_provider.dart`, 8 widget), menyatukan `receipt_review_screen.dart` + `voice_input_review_screen.dart` (1.813 LOC) menjadi `TransactionBatchReviewScreen` + 2 widget ≤ 326 LOC, membangun Design System v4 (`AppTheme`, `DuwitkuColors` WCAG AA, `AppTypography`, `AppSpacing`, serta 5 shared widgets), menambahkan `shared_preferences` + `LocalPrefsService` untuk persistensi `ThemeMode` & visibilitas saldo, memperbarui/menambah test (`local_prefs_service_test.dart`, `transaction_batch_review_screen_test.dart`, `auth_navigation_guard_test.dart`) — `dart format` strict lolos (120 file), `flutter analyze --no-fatal-infos` exit 0 (0 error/warning), dan seluruh **68/68 test lulus**.
 
 ---
 

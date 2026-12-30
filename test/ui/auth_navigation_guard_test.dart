@@ -1,23 +1,28 @@
 import 'dart:async';
 
 import 'package:duwitku/core/providers/auth_provider.dart';
-import 'package:duwitku/models/category.dart';
-import 'package:duwitku/models/transaction.dart';
-import 'package:duwitku/models/wallet.dart';
-import 'package:duwitku/providers/category_provider.dart';
-import 'package:duwitku/providers/home_provider.dart';
-import 'package:duwitku/providers/profile_provider.dart';
-import 'package:duwitku/providers/wallet_provider.dart';
-import 'package:duwitku/repositories/auth_repository.dart';
-import 'package:duwitku/repositories/profile_repository.dart';
-import 'package:duwitku/utils/router.dart';
-import 'package:duwitku/views/input_phone/input_phone_screen.dart';
-import 'package:duwitku/views/login/login_screen.dart';
-import 'package:duwitku/views/main_navigation/main_navigation_screen.dart';
-import 'package:duwitku/views/splash/splash_screen.dart';
+import 'package:duwitku/core/providers/category_provider.dart';
+import 'package:duwitku/core/providers/home_provider.dart';
+import 'package:duwitku/core/providers/profile_provider.dart';
+import 'package:duwitku/core/providers/transaction_provider.dart';
+import 'package:duwitku/core/providers/wallet_provider.dart';
+import 'package:duwitku/core/router/app_router.dart';
+import 'package:duwitku/data/repositories/auth_repository.dart';
+import 'package:duwitku/data/repositories/profile_repository.dart';
+import 'package:duwitku/domain/models/category.dart';
+import 'package:duwitku/domain/models/transaction.dart';
+import 'package:duwitku/domain/models/user_profile.dart';
+import 'package:duwitku/domain/models/wallet.dart';
+import 'package:duwitku/ui/features/auth/input_phone_screen.dart';
+import 'package:duwitku/ui/features/auth/login_screen.dart';
+import 'package:duwitku/ui/features/home/home_screen.dart';
+import 'package:duwitku/ui/features/profile/profile_screen.dart';
+import 'package:duwitku/ui/features/shell/main_shell_screen.dart';
+import 'package:duwitku/ui/features/transactions/transaction_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_nav_bar/google_nav_bar.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -104,6 +109,19 @@ void main() {
         homeRecentTransactionsProvider.overrideWith(
           (_) => Stream.value(const <Transaction>[]),
         ),
+        filteredTransactionsStreamProvider.overrideWith(
+          (_) => Stream.value(const <Transaction>[]),
+        ),
+        profileStreamProvider.overrideWith(
+          (_) => Stream.value(
+            UserProfile(
+              id: 'user-1',
+              email: 'fadhil@example.com',
+              displayName: 'Fadhil',
+              phoneNumber: phoneNumber,
+            ),
+          ),
+        ),
         categoriesStreamProvider.overrideWith(
           (_) => Stream.value(const <Category>[]),
         ),
@@ -140,14 +158,11 @@ void main() {
       router.go('/manage_categories');
       await tester.pumpAndSettle();
       expect(find.byType(LoginScreen), findsOneWidget);
-
-      // Pastikan timer 2 detik dari SplashScreen awal sudah tuntas sebelum teardown.
-      await tester.pump(const Duration(seconds: 2));
     },
   );
 
   testWidgets(
-    'authenticated user without phone redirects from /login -> / -> /input_phone',
+    'authenticated user without phone redirects immediately from /login to /input_phone',
     (tester) async {
       final container = await pumpApp(
         tester,
@@ -156,18 +171,17 @@ void main() {
       );
       final router = container.read(routerProvider);
 
-      router.go('/login');
-      await tester.pump();
-      expect(find.byType(SplashScreen), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byType(InputPhoneScreen), findsOneWidget);
 
-      await tester.pump(const Duration(seconds: 2));
+      router.go('/login');
       await tester.pumpAndSettle();
       expect(find.byType(InputPhoneScreen), findsOneWidget);
     },
   );
 
   testWidgets(
-    'authenticated user with phone redirects to /main and live sign-out redirects to /login',
+    'authenticated user enters MainShellScreen, switches branches, and redirects on sign-out',
     (tester) async {
       final container = await pumpApp(
         tester,
@@ -176,13 +190,28 @@ void main() {
       );
       final router = container.read(routerProvider);
 
-      router.go('/login');
-      await tester.pump();
-      expect(find.byType(SplashScreen), findsOneWidget);
-
-      await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
-      expect(find.byType(MainNavigationScreen), findsOneWidget);
+      expect(find.byType(MainShellScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
+
+      // Pastikan redirect /login saat sudah login tidak memicu Duplicate GlobalKey.
+      router.go('/login');
+      await tester.pumpAndSettle();
+      expect(find.byType(MainShellScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
+
+      // Pindah cabang via StatefulShellRoute.indexedStack.
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is GButton && w.icon == Icons.list_alt),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionScreen), findsOneWidget);
+
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is GButton && w.icon == Icons.person),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileScreen), findsOneWidget);
 
       // Simulasikan logout langsung dari stream auth.
       when(() => mockAuthRepo.currentSession).thenReturn(null);

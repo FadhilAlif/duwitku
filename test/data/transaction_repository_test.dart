@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:duwitku/models/transaction.dart';
-import 'package:duwitku/repositories/transaction_repository.dart';
+import 'package:duwitku/domain/models/transaction.dart';
+import 'package:duwitku/data/repositories/transaction_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';

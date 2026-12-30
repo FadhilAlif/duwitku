@@ -1,6 +1,6 @@
-import 'package:duwitku/models/receipt_item.dart';
-import 'package:duwitku/models/transaction.dart';
-import 'package:duwitku/models/wallet_transfer.dart';
+import 'package:duwitku/domain/models/receipt_item.dart';
+import 'package:duwitku/domain/models/transaction.dart';
+import 'package:duwitku/domain/models/wallet_transfer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,5 +1,5 @@
-import 'package:duwitku/models/budget.dart';
-import 'package:duwitku/repositories/budget_repository.dart';
+import 'package:duwitku/domain/models/budget.dart';
+import 'package:duwitku/data/repositories/budget_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

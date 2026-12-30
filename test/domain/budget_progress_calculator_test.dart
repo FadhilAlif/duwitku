@@ -1,6 +1,6 @@
 import 'package:duwitku/domain/use_cases/budget_progress_calculator.dart';
-import 'package:duwitku/models/budget.dart';
-import 'package:duwitku/models/transaction.dart';
+import 'package:duwitku/domain/models/budget.dart';
+import 'package:duwitku/domain/models/transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Budget _budget({

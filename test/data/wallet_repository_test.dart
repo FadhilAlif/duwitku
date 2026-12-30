@@ -1,5 +1,5 @@
-import 'package:duwitku/models/wallet.dart';
-import 'package:duwitku/repositories/wallet_repository.dart';
+import 'package:duwitku/domain/models/wallet.dart';
+import 'package:duwitku/data/repositories/wallet_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 

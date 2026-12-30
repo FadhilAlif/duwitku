@@ -1,5 +1,5 @@
 import 'package:duwitku/domain/use_cases/analytics_calculator.dart';
-import 'package:duwitku/models/transaction.dart';
+import 'package:duwitku/domain/models/transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Transaction _tx({
