@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Helper gaya tipografi Duwitku v4 dengan `tabularFigures` untuk nominal uang.
+/// Helper gaya tipografi Duwitku v4.1 dengan `tabularFigures` untuk nominal uang.
 class AppTypography {
   const AppTypography._();
 
@@ -8,16 +8,22 @@ class AppTypography {
 
   static TextStyle heroAmount(BuildContext context, {Color? color}) =>
       (Theme.of(context).textTheme.headlineMedium ??
-              const TextStyle(fontSize: 28))
+              const TextStyle(fontSize: 30))
           .copyWith(
-            fontWeight: FontWeight.bold,
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
             fontFeatures: _tabular,
             color: color,
           );
 
   static TextStyle sectionTitle(BuildContext context, {Color? color}) =>
       (Theme.of(context).textTheme.titleMedium ?? const TextStyle(fontSize: 16))
-          .copyWith(fontWeight: FontWeight.bold, color: color);
+          .copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.2,
+            color: color,
+          );
 
   static TextStyle cardTitle(BuildContext context, {Color? color}) =>
       (Theme.of(context).textTheme.titleSmall ?? const TextStyle(fontSize: 14))
@@ -31,12 +37,13 @@ class AppTypography {
     BuildContext context, {
     Color? color,
     double? fontSize,
-    FontWeight fontWeight = FontWeight.bold,
+    FontWeight fontWeight = FontWeight.w700,
   }) =>
       (Theme.of(context).textTheme.bodyMedium ?? const TextStyle(fontSize: 14))
           .copyWith(
             fontWeight: fontWeight,
             fontSize: fontSize,
+            letterSpacing: -0.1,
             fontFeatures: _tabular,
             color: color,
           );

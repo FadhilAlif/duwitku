@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-/// Konstanta spasi, radius, dan padding standar Duwitku v4.
+/// Konstanta spasi, radius, dan padding standar Duwitku v4.1.
 class AppSpacing {
   const AppSpacing._();
 
@@ -15,6 +15,7 @@ class AppSpacing {
   static const double radiusMd = 12;
   static const double radiusLg = 16;
   static const double radiusXl = 20;
+  static const double radiusXxl = 24;
   static const double radiusPill = 999;
 
   static const EdgeInsets pagePadding = EdgeInsets.all(lg);

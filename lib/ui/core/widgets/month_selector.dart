@@ -1,8 +1,9 @@
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
+import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-/// Pemilih bulan `< Bulan Tahun >` yang dapat dipakai ulang di Beranda, Analitik, dan Anggaran.
+/// Pemilih bulan compact berbentuk pill `< Bulan Tahun >` untuk Beranda, Analitik, dan Anggaran.
 class MonthSelector extends StatelessWidget {
   const MonthSelector({
     super.key,
@@ -10,7 +11,10 @@ class MonthSelector extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     this.subtitle,
-    this.padding = const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg,
+      vertical: AppSpacing.xs,
+    ),
   });
 
   final DateTime selectedMonth;
@@ -21,6 +25,7 @@ class MonthSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.duwitkuColors;
     final monthLabel = DateFormat.yMMMM('id_ID').format(selectedMonth);
 
     return Padding(
@@ -28,28 +33,45 @@ class MonthSelector extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                tooltip: 'Bulan sebelumnya',
-                icon: const Icon(Icons.chevron_left),
-                onPressed: onPrevious,
-              ),
-              Text(
-                monthLabel,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-              ),
-              IconButton(
-                tooltip: 'Bulan berikutnya',
-                icon: const Icon(Icons.chevron_right),
-                onPressed: onNext,
-              ),
-            ],
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: 2,
+            ),
+            decoration: BoxDecoration(
+              color: colors.surfaceElevated,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusPill),
+              border: Border.all(color: colors.cardBorder),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  tooltip: 'Bulan sebelumnya',
+                  icon: const Icon(Icons.chevron_left_rounded, size: 22),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onPrevious,
+                ),
+                Text(
+                  monthLabel,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Bulan berikutnya',
+                  icon: const Icon(Icons.chevron_right_rounded, size: 22),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onNext,
+                ),
+              ],
+            ),
           ),
-          if (subtitle != null) subtitle!,
+          if (subtitle != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            subtitle!,
+          ],
         ],
       ),
     );

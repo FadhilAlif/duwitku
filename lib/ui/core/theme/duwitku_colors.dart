@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Token warna semantik Duwitku v4 (WCAG AA) sebagai [ThemeExtension].
+/// Token warna semantik Duwitku v4.1 (Finora × Olivo Deep Emerald, WCAG AA).
 ///
 /// Hindari hardcoded color (`Colors.green`, `Color(0xFF...)`) di layar baru
 /// atau hasil refactor; gunakan `context.duwitkuColors` atau `Theme.of(context).colorScheme`.
@@ -19,6 +19,8 @@ class DuwitkuColors extends ThemeExtension<DuwitkuColors> {
     required this.heroGradientEnd,
     required this.onHero,
     required this.surfaceElevated,
+    required this.surfaceMuted,
+    required this.cardBorder,
     required this.subtleText,
     required this.chartPalette,
   });
@@ -35,54 +37,64 @@ class DuwitkuColors extends ThemeExtension<DuwitkuColors> {
   final Color heroGradientEnd;
   final Color onHero;
   final Color surfaceElevated;
+  final Color surfaceMuted;
+  final Color cardBorder;
   final Color subtleText;
   final List<Color> chartPalette;
+
+  /// Mengembalikan warna aksen konsisten per kategori tanpa hardcode di UI.
+  Color categoryColor(int categoryId) =>
+      chartPalette[categoryId.abs() % chartPalette.length];
 
   static const DuwitkuColors light = DuwitkuColors(
     income: Color(0xFF15803D),
     onIncome: Color(0xFFFFFFFF),
     incomeContainer: Color(0xFFDCFCE7),
-    expense: Color(0xFFB91C1C),
+    expense: Color(0xFFDC2626),
     onExpense: Color(0xFFFFFFFF),
     expenseContainer: Color(0xFFFEE2E2),
     warning: Color(0xFFB45309),
     warningContainer: Color(0xFFFEF3C7),
-    heroGradientStart: Color(0xFF14894E),
-    heroGradientEnd: Color(0xFF1FA662),
+    heroGradientStart: Color(0xFF0A5C41),
+    heroGradientEnd: Color(0xFF138A62),
     onHero: Color(0xFFFFFFFF),
     surfaceElevated: Color(0xFFFFFFFF),
-    subtleText: Color(0xFF4B5563),
+    surfaceMuted: Color(0xFFEDF2EE),
+    cardBorder: Color(0xFFE3EBE6),
+    subtleText: Color(0xFF52635B),
     chartPalette: [
-      Color(0xFF16A34A),
+      Color(0xFF0D9488),
       Color(0xFF2563EB),
-      Color(0xFFD97706),
+      Color(0xFFEA580C),
       Color(0xFF7C3AED),
       Color(0xFFDB2777),
-      Color(0xFF0891B2),
+      Color(0xFFD97706),
     ],
   );
 
   static const DuwitkuColors dark = DuwitkuColors(
     income: Color(0xFF4ADE80),
     onIncome: Color(0xFF052E16),
-    incomeContainer: Color(0xFF14532D),
-    expense: Color(0xFFF87171),
-    onExpense: Color(0xFF450A0A),
-    expenseContainer: Color(0xFF7F1D1D),
+    incomeContainer: Color(0xFF123B26),
+    expense: Color(0xFFFB7185),
+    onExpense: Color(0xFF4C0519),
+    expenseContainer: Color(0xFF451822),
     warning: Color(0xFFFBBF24),
-    warningContainer: Color(0xFF78350F),
-    heroGradientStart: Color(0xFF0F5132),
-    heroGradientEnd: Color(0xFF157347),
+    warningContainer: Color(0xFF422A0B),
+    heroGradientStart: Color(0xFF0B4F39),
+    heroGradientEnd: Color(0xFF127452),
     onHero: Color(0xFFFFFFFF),
-    surfaceElevated: Color(0xFF1E2421),
-    subtleText: Color(0xFF9CA3AF),
+    surfaceElevated: Color(0xFF151D1A),
+    surfaceMuted: Color(0xFF1C2722),
+    cardBorder: Color(0xFF23302B),
+    subtleText: Color(0xFF94A69E),
     chartPalette: [
-      Color(0xFF4ADE80),
+      Color(0xFF2DD4BF),
       Color(0xFF60A5FA),
-      Color(0xFFFBBF24),
+      Color(0xFFFB923C),
       Color(0xFFA78BFA),
       Color(0xFFF472B6),
-      Color(0xFF22D3EE),
+      Color(0xFFFBBF24),
     ],
   );
 
@@ -100,6 +112,8 @@ class DuwitkuColors extends ThemeExtension<DuwitkuColors> {
     Color? heroGradientEnd,
     Color? onHero,
     Color? surfaceElevated,
+    Color? surfaceMuted,
+    Color? cardBorder,
     Color? subtleText,
     List<Color>? chartPalette,
   }) {
@@ -116,6 +130,8 @@ class DuwitkuColors extends ThemeExtension<DuwitkuColors> {
       heroGradientEnd: heroGradientEnd ?? this.heroGradientEnd,
       onHero: onHero ?? this.onHero,
       surfaceElevated: surfaceElevated ?? this.surfaceElevated,
+      surfaceMuted: surfaceMuted ?? this.surfaceMuted,
+      cardBorder: cardBorder ?? this.cardBorder,
       subtleText: subtleText ?? this.subtleText,
       chartPalette: chartPalette ?? this.chartPalette,
     );
@@ -158,6 +174,8 @@ class DuwitkuColors extends ThemeExtension<DuwitkuColors> {
       heroGradientEnd: Color.lerp(heroGradientEnd, other.heroGradientEnd, t)!,
       onHero: Color.lerp(onHero, other.onHero, t)!,
       surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
+      surfaceMuted: Color.lerp(surfaceMuted, other.surfaceMuted, t)!,
+      cardBorder: Color.lerp(cardBorder, other.cardBorder, t)!,
       subtleText: Color.lerp(subtleText, other.subtleText, t)!,
       chartPalette: lerpedPalette,
     );
