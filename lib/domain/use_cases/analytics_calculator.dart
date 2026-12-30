@@ -1,4 +1,4 @@
-import 'package:duwitku/models/transaction.dart';
+import 'package:duwitku/domain/models/transaction.dart';
 
 /// Granularitas grafik tren pada Analitik.
 enum AnalyticsGranularity { daily, weekly }

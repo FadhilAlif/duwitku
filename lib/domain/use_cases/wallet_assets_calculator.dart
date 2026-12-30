@@ -1,4 +1,4 @@
-import 'package:duwitku/models/wallet.dart';
+import 'package:duwitku/domain/models/wallet.dart';
 
 /// Kalkulasi total aset dari dompet aktif (BR-06).
 class WalletAssetsCalculator {

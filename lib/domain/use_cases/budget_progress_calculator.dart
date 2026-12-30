@@ -1,5 +1,5 @@
-import 'package:duwitku/models/budget.dart';
-import 'package:duwitku/models/transaction.dart';
+import 'package:duwitku/domain/models/budget.dart';
+import 'package:duwitku/domain/models/transaction.dart';
 
 /// Status kesehatan anggaran berdasarkan rasio pemakaian.
 enum BudgetHealthStatus { safe, warning, overbudget }

@@ -1,4 +1,4 @@
-import 'package:duwitku/models/transaction.dart';
+import 'package:duwitku/domain/models/transaction.dart';
 
 /// Ringkasan pemasukan & pengeluaran untuk satu hari kalender.
 class DailySummary {
