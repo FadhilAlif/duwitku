@@ -6,7 +6,7 @@
 | **Tanggal Mulai** | 2026-12-30 |
 | **Target Selesai** | Bertahap (4 Prioritas: P0 → P1 → P2 → P3) |
 | **Status Keseluruhan** | 🟡 In Progress |
-| **Persentase Selesai** | ~40% (Fase 0–1 repo, Fase 2 repo & CI, dan Fase 3 selesai) |
+| **Persentase Selesai** | ~50% (Fase 0–2 repo & CI, Fase 3, dan Fase 4 selesai) |
 | **PIC / Penanggung Jawab** | Fadhil Alif & AI Coding Agent |
 | **Branch Target** | `reengineer/v4` (bercabang dari `development`) |
 
@@ -20,7 +20,7 @@
 | **1** | P0 | Database Migrations, RLS & Atomic Postgres RPC (`wallet_transfers`) | 🟡 In Progress | 3–4 jam | ~1 jam | Remote + Supabase |
 | **2** | P0 | Keamanan AI (Edge Functions), Cleanup Dependency & GitHub Actions CI | 🟡 In Progress | 3–4 jam | ~1 jam | Remote + Supabase |
 | **3** | P0 | Core State Architecture (Auth-Aware Providers, DI Repo, Hapus Polling 1s) | 🟢 Selesai | 2–3 jam | ~1 jam | Remote |
-| **4** | P1 | Bugfix Kritis Seluruh Fitur Eksisting (`T1.1`–`T1.6`) | 🔴 Belum | 1–2 hari | - | Remote + Local |
+| **4** | P1 | Bugfix Kritis Seluruh Fitur Eksisting (`T1.1`–`T1.6`) | 🟢 Selesai | 1–2 hari | ~1 jam | Remote + Local |
 | **5** | P1 | Automated Testing Suite (`test/domain`, `test/data`, `test/ui`) | 🔴 Belum | 1 hari | - | Remote / CI |
 | **6** | P2 | Refactor Feature-First, Pecah God Screens & Bangun Design System v4 | 🔴 Belum | 2 hari | - | Remote + Local |
 | **7** | P2–P3 | Rombak UI End-to-End (Hot Reload) & Fitur Baru P3 | 🔴 Belum | 3–5 hari | - | **Local** + Remote |
@@ -97,14 +97,14 @@
 
 ## FASE 4 (P1) — Bugfix Kritis Fitur Eksisting (`T1.1`–`T1.6`)
 
-**Status**: 🔴 Belum
+**Status**: 🟢 Selesai
 
-- [ ] **T1.1 — Beranda (`SCR-06`)**: Pisahkan `homeSelectedMonthProvider` dari `transactionFilterProvider` (`BR-07`), chart 7 hari lintas bulan dengan label `Sen`/`Sel`/`Rab`, ubah *Transaksi Terkini* ke 5–10 transaksi terbaru, dan tampilkan error state.
-- [ ] **T1.2 — Form Transaksi (`SCR-13`)**: Tambah loading guard anti double-submit (`BR-11`), perbaiki ganti tipe saat Edit agar kategori tidak ditimpa balik, init dompet reaktif, format ribuan awal saat Edit, dan perbaiki `_formatDate` ("Hari Ini").
-- [ ] **T1.3 — Transaksi & Filter (`SCR-07`, `MOD-02`)**: Perbaiki `copyWith` agar `amountRange` bisa direset ke `null`, sinkronkan `TextEditingController` dengan `searchQueryProvider`, dan tangani error + rollback UI saat swipe-to-delete gagal.
-- [ ] **T1.4 — Auth, Profil & Parsing**: Ubah `InputPhoneScreen` ke `.upsert()`, normalisasi WA `08 → 628` di `EditProfileScreen` (`BR-10`), guard deleted default wallet, ganti `data.first` ke `firstOrNull`, dan beri fallback aman untuk `SourceType` (`BR-14`).
-- [ ] **T1.5 — Wallet & Budget**: Samakan rumus Total Aset (`is_active = true`, `BR-06`), buat `WalletDetailScreen` reaktif by `walletId`, perbaiki `daysRemaining` tanpa jam & overlap inklusif (`BR-15`), dan hentikan mutasi list di `build()`.
-- [ ] **T1.6 — AI Input (Kamera & Suara)**: Tambah cek `mounted` & enum status di `VoiceInputScreen`, balik urutan upload foto struk (analisis AI dulu baru upload / cleanup orphan `BR-13`), dan migrasikan `Navigator.push` ke `GoRouter`.
+- [x] **T1.1 — Beranda (`SCR-06`)**: Pisahkan `homeSelectedMonthProvider` dari `transactionFilterProvider` (`BR-07`), chart 7 hari lintas bulan dengan label `Sen`/`Sel`/`Rab`, ubah *Transaksi Terkini* ke 5–10 transaksi terbaru, dan tampilkan error state.
+- [x] **T1.2 — Form Transaksi (`SCR-13`)**: Tambah loading guard anti double-submit (`BR-11`), perbaiki ganti tipe saat Edit agar kategori tidak ditimpa balik, init dompet reaktif, format ribuan awal saat Edit, dan perbaiki `_formatDate` ("Hari Ini").
+- [x] **T1.3 — Transaksi & Filter (`SCR-07`, `MOD-02`)**: Perbaiki `copyWith` agar `amountRange` bisa direset ke `null`, sinkronkan `TextEditingController` dengan `searchQueryProvider`, dan tangani error + rollback UI saat swipe-to-delete gagal.
+- [x] **T1.4 — Auth, Profil & Parsing**: Ubah `InputPhoneScreen` ke `.upsert()`, normalisasi WA `08 → 628` di `EditProfileScreen` (`BR-10`), guard deleted default wallet, ganti `data.first` ke `firstOrNull`, dan beri fallback aman untuk `SourceType` (`BR-14`).
+- [x] **T1.5 — Wallet & Budget**: Samakan rumus Total Aset (`is_active = true`, `BR-06`), buat `WalletDetailScreen` reaktif by `walletId`, perbaiki `daysRemaining` tanpa jam & overlap inklusif (`BR-15`), dan hentikan mutasi list di `build()`.
+- [x] **T1.6 — AI Input (Kamera & Suara)**: Tambah cek `mounted` & enum status di `VoiceInputScreen`, balik urutan upload foto struk (analisis AI dulu baru upload / cleanup orphan `BR-13`), dan migrasikan `Navigator.push` ke `GoRouter`.
 
 ---
 
@@ -180,6 +180,7 @@
 
 - Selesai Fase 2 sisi repo & CI: membuat 3 Supabase Edge Functions Gemini (`analyze-receipt`, `analyze-voice`, `ai-chat`) + helper `_shared/`, `AiProxyService`, memigrasikan `GeminiService` & `ReceiptService` (hapus `GEMINI_API_KEY` dari client `.env.example`), menghapus 7 paket mati + `build_runner` + `UCropActivity` + `auth_screen.dart`, memperketat `analysis_options.yaml`, menambah `.github/workflows/ci.yml`, dan unit test awal `test/models/wallet_transfer_test.dart` (5/5 lulus).
 - Selesai Fase 3: membangun `supabase_realtime_stream.dart`, `AuthRepository`, `auth_provider.dart` (`supabaseClientProvider`, `authStateProvider`, `currentUserProvider`, `currentUserIdProvider`), DI constructor di seluruh repository, menghapus polling 1s `CategoryRepository`, filter server-side untuk transaksi & anggaran, perbaikan N+1 di `WalletGroupRepository`, menghubungkan seluruh provider ke `currentUserIdProvider` (`BR-16`), mengubah `router` ke `routerProvider`, menghapus seluruh `Supabase.instance` dari `lib/views/`, serta menghapus `auth_presenter.dart`.
+- Selesai Fase 4 (`T1.1`–`T1.6`): memisahkan `homeSelectedMonthProvider` & `daily_summary_calculator` + daftar 10 transaksi terbaru & error state di Beranda (`BR-07`), memperbaiki Form Transaksi (loading guard `BR-11`, pilihan dompet aktif reaktif, kategori edit tidak ditimpa balik, format ribuan & `_formatDate`), memperbaiki filter `amountRange` reset + sinkronisasi pencarian + `TransactionListItem` bersama dengan rollback `DismissiblePane` & listener `DELETE` di `createRealtimeQueryStream`, menambah `PhoneNormalizer` (`BR-10`), `firstOrNull`/`maybeSingle` di `ProfileRepository`, sanitasi dompet default nonaktif/terhapus, fallback aman `SourceType` (`BR-14`), menyatukan rumus Total Aset lewat `WalletAssetsCalculator` (`BR-06`), membuat `WalletDetailScreen` reaktif, menambah `BudgetCalculator` (`BR-15`) & mencegah mutasi list di `build()`, membenahi `VoiceInputScreen` (enum status & guard `mounted`), membalik urutan OCR-sebelum-upload + pembersihan foto yatim (`BR-13`) di `ReceiptService`/`PreviewScreen`, memigrasikan `Navigator.push` scan struk ke `GoRouter` (`/scan_struk/preview`), serta menambah unit test `test/domain/fase4_bugfixes_test.dart` (total 16/16 lulus, 0 error/warning di `flutter analyze`).
 
 ---
 
