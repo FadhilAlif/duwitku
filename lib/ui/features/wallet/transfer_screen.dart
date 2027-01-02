@@ -125,6 +125,14 @@ class _TransferScreenState extends ConsumerState<TransferScreen> {
           'Transfer Dana',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
+        actions: [
+          IconButton(
+            key: const ValueKey('transfer_appbar_history_button'),
+            tooltip: 'Riwayat Transfer',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () => context.push('/transfer_history'),
+          ),
+        ],
       ),
       body: walletsAsync.when(
         data: (wallets) {

@@ -24,6 +24,7 @@ import 'package:duwitku/ui/features/transactions/transaction_form_screen.dart';
 import 'package:duwitku/ui/features/transactions/transaction_screen.dart';
 import 'package:duwitku/ui/features/wallet/add_edit_wallet_group_screen.dart';
 import 'package:duwitku/ui/features/wallet/add_edit_wallet_screen.dart';
+import 'package:duwitku/ui/features/wallet/transfer_history_screen.dart';
 import 'package:duwitku/ui/features/wallet/transfer_screen.dart';
 import 'package:duwitku/ui/features/wallet/wallet_detail_screen.dart';
 import 'package:duwitku/ui/features/wallet/wallet_group_screen.dart';
@@ -189,6 +190,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           final wallet = state.extra as Wallet?;
           return TransferScreen(sourceWallet: wallet);
         },
+      ),
+      GoRoute(
+        path: '/transfer_history',
+        builder: (context, state) => const TransferHistoryScreen(),
       ),
       GoRoute(
         path: '/wallet_groups',

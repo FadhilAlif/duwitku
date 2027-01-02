@@ -14,6 +14,7 @@ class WalletHeroCard extends StatelessWidget {
     required this.onToggleVisibility,
     required this.onTransfer,
     required this.onOpenGroups,
+    this.onOpenHistory,
   });
 
   final double totalBalance;
@@ -22,6 +23,7 @@ class WalletHeroCard extends StatelessWidget {
   final VoidCallback onToggleVisibility;
   final VoidCallback onTransfer;
   final VoidCallback onOpenGroups;
+  final VoidCallback? onOpenHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -116,11 +118,23 @@ class WalletHeroCard extends StatelessWidget {
                           onHero: onHero,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.sm + 2),
+                      if (onOpenHistory != null) ...[
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: _HeroActionButton(
+                            key: const ValueKey('wallet_hero_history_button'),
+                            icon: Icons.history_rounded,
+                            label: 'Riwayat',
+                            onTap: onOpenHistory,
+                            onHero: onHero,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: _HeroActionButton(
                           icon: Icons.folder_rounded,
-                          label: 'Grup Dompet',
+                          label: 'Grup',
                           onTap: onOpenGroups,
                           onHero: onHero,
                         ),
@@ -139,6 +153,7 @@ class WalletHeroCard extends StatelessWidget {
 
 class _HeroActionButton extends StatelessWidget {
   const _HeroActionButton({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,

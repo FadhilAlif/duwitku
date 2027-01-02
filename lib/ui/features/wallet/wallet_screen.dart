@@ -55,6 +55,7 @@ class WalletScreen extends ConsumerWidget {
                       .read(isWalletBalanceVisibleProvider.notifier)
                       .toggle(),
                   onTransfer: () => context.push('/transfer'),
+                  onOpenHistory: () => context.push('/transfer_history'),
                   onOpenGroups: () => context.push('/wallet_groups'),
                 ),
                 const SizedBox(height: AppSpacing.lg),

@@ -1,3 +1,4 @@
+import 'package:duwitku/core/providers/app_info_provider.dart';
 import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/core/providers/prefs_provider.dart';
 import 'package:duwitku/core/providers/ui_provider.dart';
@@ -60,6 +61,7 @@ class ProfileScreen extends ConsumerWidget {
     final colors = context.duwitkuColors;
     final themeMode = ref.watch(themeModeProvider);
     final isBalanceVisible = ref.watch(isBalanceVisibleProvider);
+    final versionAsync = ref.watch(appVersionProvider);
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -227,7 +229,8 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
             Center(
               child: Text(
-                'Duwitku v4.0',
+                'Duwitku ${versionAsync.asData?.value ?? 'v4.0.0'}',
+                key: const ValueKey('profile_app_version'),
                 style: AppTypography.caption(context, color: colors.subtleText),
               ),
             ),

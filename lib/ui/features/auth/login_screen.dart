@@ -4,6 +4,7 @@ import 'package:duwitku/ui/core/theme/app_typography.dart';
 import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
 import 'package:duwitku/ui/core/widgets/app_logo.dart';
 import 'package:duwitku/ui/core/widgets/duwitku_card.dart';
+import 'package:duwitku/ui/features/auth/widgets/forgot_password_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -185,7 +186,49 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         },
                         onFieldSubmitted: (_) => _login(),
                       ),
-                      const SizedBox(height: AppSpacing.xl),
+                      const SizedBox(height: AppSpacing.xs),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          key: const ValueKey('login_forgot_password_button'),
+                          onPressed: _loading
+                              ? null
+                              : () {
+                                  showModalBottomSheet<void>(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    showDragHandle: true,
+                                    builder: (ctx) => Padding(
+                                      padding: EdgeInsets.only(
+                                        bottom: MediaQuery.of(
+                                          ctx,
+                                        ).viewInsets.bottom,
+                                      ),
+                                      child: ForgotPasswordSheet(
+                                        initialEmail: _emailController.text
+                                            .trim(),
+                                      ),
+                                    ),
+                                  );
+                                },
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.xs,
+                              vertical: AppSpacing.xs,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            'Lupa kata sandi?',
+                            style: AppTypography.caption(
+                              context,
+                              color: colorScheme.primary,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
                       FilledButton(
                         onPressed: _loading ? null : _login,
                         style: FilledButton.styleFrom(
