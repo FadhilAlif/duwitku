@@ -44,17 +44,17 @@ class SecureAiKeyStorage implements AiKeyStorage {
   Future<String?> _readTrimmed(String key) async {
     final raw = await _storage.read(key: key);
     if (raw == null) return null;
-    final trimmed = raw.trim();
-    return trimmed.isEmpty ? null : trimmed;
+    final sanitized = raw.replaceAll(RegExp(r'\s+'), '');
+    return sanitized.isEmpty ? null : sanitized;
   }
 
   Future<void> _writeOrDelete(String key, String value) async {
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) {
+    final sanitized = value.replaceAll(RegExp(r'\s+'), '');
+    if (sanitized.isEmpty) {
       await _storage.delete(key: key);
       return;
     }
-    await _storage.write(key: key, value: trimmed);
+    await _storage.write(key: key, value: sanitized);
   }
 }
 
@@ -68,8 +68,8 @@ class InMemoryAiKeyStorage implements AiKeyStorage {
   String? _claudeKey;
 
   static String? _normalize(String? value) {
-    final trimmed = value?.trim();
-    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+    final sanitized = value?.replaceAll(RegExp(r'\s+'), '');
+    return (sanitized == null || sanitized.isEmpty) ? null : sanitized;
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:duwitku/core/providers/ai_chat_provider.dart';
@@ -165,7 +166,7 @@ void main() {
           throwsA(predicate((e) => e.toString().contains('API key Gemini'))),
         );
 
-        await storage.writeGeminiKey('gem-test-key');
+        await storage.writeGeminiKey('gem-test-\n key ');
         String? capturedUrl;
         Options? capturedOptions;
         Map<String, dynamic>? capturedData;
@@ -216,6 +217,7 @@ void main() {
         final genConfig =
             capturedData?['generationConfig'] as Map<String, dynamic>;
         expect(genConfig.containsKey('temperature'), isFalse);
+        expect(genConfig['thinkingConfig'], {'thinkingLevel': 'LOW'});
         expect(reply.reply, 'Kopi terus!');
 
         when(
@@ -390,6 +392,81 @@ void main() {
       expect(message, contains('belum di-deploy'));
       expect(message, contains('BYOK'));
     });
+
+    test(
+      'byokGemini differentiates receiveTimeout, DNS error, and 503',
+      () async {
+        final proxy = _MockAiProxyService();
+        final dio = _MockDio();
+        final storage = InMemoryAiKeyStorage(geminiKey: 'gem-test-key');
+        final service = AiChatService(
+          aiProxyService: proxy,
+          keyStorage: storage,
+          dio: dio,
+        );
+        const config = AiProviderConfig(
+          provider: AiProviderType.byokGemini,
+          hasGeminiKey: true,
+        );
+
+        Future<void> expectErrorContains(
+          DioException error,
+          List<String> substrings,
+        ) async {
+          when(
+            () => dio.post<Map<String, dynamic>>(
+              any(),
+              data: any(named: 'data'),
+              options: any(named: 'options'),
+            ),
+          ).thenThrow(error);
+
+          await expectLater(
+            () => service.sendMessage(
+              config: config,
+              persona: AiPersona.assistant,
+              message: 'Halo',
+              history: const [],
+              financialContext: '',
+              categories: categories,
+              activeWallets: wallets,
+            ),
+            throwsA(
+              predicate((e) {
+                final text = e.toString();
+                return substrings.every(text.contains);
+              }),
+            ),
+          );
+        }
+
+        final req = RequestOptions(path: '/generateContent');
+        await expectErrorContains(
+          DioException(
+            requestOptions: req,
+            type: DioExceptionType.receiveTimeout,
+          ),
+          ['timeout', 'gemini-3.5-flash-lite'],
+        );
+        await expectErrorContains(
+          DioException(
+            requestOptions: req,
+            type: DioExceptionType.connectionError,
+            error: const SocketException(
+              'Failed host lookup: generativelanguage.googleapis.com',
+            ),
+          ),
+          ['DNS gagal'],
+        );
+        await expectErrorContains(
+          DioException(
+            requestOptions: req,
+            response: Response(requestOptions: req, statusCode: 503),
+          ),
+          ['503'],
+        );
+      },
+    );
   });
 
   group('AiChatNotifier race guard', () {

@@ -20,8 +20,8 @@ final aiKeyStorageProvider = Provider<AiKeyStorage>(
 final aiChatDioProvider = Provider<Dio>(
   (ref) => Dio(
     BaseOptions(
-      connectTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(seconds: 45),
+      connectTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(seconds: 90),
     ),
   ),
 );

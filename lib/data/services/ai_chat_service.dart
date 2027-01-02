@@ -23,8 +23,8 @@ class AiChatService {
            dio ??
            Dio(
              BaseOptions(
-               connectTimeout: const Duration(seconds: 20),
-               receiveTimeout: const Duration(seconds: 45),
+               connectTimeout: const Duration(seconds: 30),
+               receiveTimeout: const Duration(seconds: 90),
              ),
            );
 
@@ -88,7 +88,8 @@ class AiChatService {
     required List<Wallet> activeWallets,
   }) async {
     final apiKey = await _keyStorage.readGeminiKey();
-    if (apiKey == null || apiKey.isEmpty) {
+    final sanitizedKey = apiKey?.replaceAll(RegExp(r'\s+'), '') ?? '';
+    if (sanitizedKey.isEmpty) {
       throw Exception(
         'API key Gemini belum diatur. Buka pengaturan AI untuk menambahkan key.',
       );
@@ -138,7 +139,7 @@ class AiChatService {
         options: Options(
           headers: {
             'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
+            'x-goog-api-key': sanitizedKey,
           },
         ),
         data: {
@@ -155,6 +156,7 @@ class AiChatService {
           'generationConfig': {
             'responseMimeType': 'application/json',
             'responseSchema': responseSchema,
+            'thinkingConfig': {'thinkingLevel': 'LOW'},
           },
         },
       );
@@ -188,7 +190,8 @@ class AiChatService {
     required List<Wallet> activeWallets,
   }) async {
     final apiKey = await _keyStorage.readClaudeKey();
-    if (apiKey == null || apiKey.isEmpty) {
+    final sanitizedKey = apiKey?.replaceAll(RegExp(r'\s+'), '') ?? '';
+    if (sanitizedKey.isEmpty) {
       throw Exception(
         'API key Claude belum diatur. Buka pengaturan AI untuk menambahkan key.',
       );
@@ -205,7 +208,7 @@ class AiChatService {
         'https://api.anthropic.com/v1/messages',
         options: Options(
           headers: {
-            'x-api-key': apiKey,
+            'x-api-key': sanitizedKey,
             'anthropic-version': '2023-06-01',
             'content-type': 'application/json',
           },
@@ -455,6 +458,29 @@ Daftar dompet aktif tersedia: $walletsJson''';
     return null;
   }
 
+  static String? _sanitizeNetworkReason(DioException e) {
+    final raw = '${e.error ?? ''} ${e.message ?? ''}'.toLowerCase();
+    if (raw.contains('failed host lookup') ||
+        raw.contains('no address associated')) {
+      return 'DNS gagal';
+    }
+    if (raw.contains('handshakeexception') ||
+        raw.contains('tlsexception') ||
+        raw.contains('certificate')) {
+      return 'TLS/SSL gagal';
+    }
+    if (raw.contains('connection refused')) {
+      return 'Koneksi ditolak';
+    }
+    if (raw.contains('connection reset') || raw.contains('connection closed')) {
+      return 'Koneksi diputus';
+    }
+    if (e.error is FormatException || raw.contains('formatexception')) {
+      return 'Format header tidak valid';
+    }
+    return null;
+  }
+
   static String _mapDioError(DioException e, {required String providerLabel}) {
     final status = e.response?.statusCode;
     final detail = _extractApiErrorMessage(e.response?.data);
@@ -470,15 +496,27 @@ Daftar dompet aktif tersedia: $walletsJson''';
     if (status == 429) {
       return 'Batas kuota atau rate limit $providerLabel tercapai. Coba lagi nanti.';
     }
+    if (status == 503) {
+      return 'Server $providerLabel sedang sibuk (503). Silakan coba lagi sebentar lagi.';
+    }
+    if (e.type == DioExceptionType.receiveTimeout) {
+      return 'Waktu tunggu respons $providerLabel habis (timeout). Coba lagi atau pilih model gemini-3.5-flash-lite yang lebih cepat.';
+    }
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.sendTimeout) {
+      return 'Koneksi ke $providerLabel melebihi batas waktu (timeout). Periksa jaringan atau DNS perangkat Anda.';
+    }
+    if (e.type == DioExceptionType.badCertificate) {
+      return 'Sertifikat keamanan (SSL/TLS) ke $providerLabel ditolak. Periksa tanggal/jam atau proxy perangkat Anda.';
+    }
     final isSocketError =
         e.error is SocketException ||
         (e.message?.contains('Failed host lookup') ?? false) ||
         (e.error?.toString().contains('Failed host lookup') ?? false);
-    if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.receiveTimeout ||
-        e.type == DioExceptionType.connectionError ||
+    if (e.type == DioExceptionType.connectionError ||
         (e.type == DioExceptionType.unknown && isSocketError)) {
-      return 'Tidak dapat terhubung ke $providerLabel. Periksa koneksi internet Anda.';
+      final reason = _sanitizeNetworkReason(e);
+      return 'Tidak dapat terhubung ke $providerLabel${reason != null ? ' ($reason)' : ''}. Periksa koneksi internet/DNS perangkat Anda.';
     }
     return 'Gagal memproses respons dari $providerLabel (kode ${status ?? 'jaringan'}).${detail != null ? ' $detail' : ''}';
   }
