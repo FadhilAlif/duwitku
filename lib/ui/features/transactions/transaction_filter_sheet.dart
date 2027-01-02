@@ -5,6 +5,7 @@ import 'package:duwitku/domain/models/transaction.dart';
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
 import 'package:duwitku/ui/core/theme/app_typography.dart';
 import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/category_icon_badge.dart';
 import 'package:duwitku/ui/core/widgets/currency_text.dart';
 import 'package:duwitku/ui/core/widgets/duwitku_card.dart';
 import 'package:flutter/material.dart';
@@ -370,6 +371,10 @@ class _CategoryChipWrap extends StatelessWidget {
       runSpacing: AppSpacing.xs,
       children: categories.map((category) {
         return FilterChip(
+          avatar: CategoryIconBadge.chipAvatar(
+            iconName: category.iconName,
+            categoryName: category.name,
+          ),
           label: Text(category.name),
           selected: selectedIds.contains(category.id),
           onSelected: (selected) => onToggle(category.id, selected),

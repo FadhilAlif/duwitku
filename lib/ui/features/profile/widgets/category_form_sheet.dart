@@ -4,10 +4,13 @@ import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
 import 'package:duwitku/ui/core/theme/app_typography.dart';
 import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/category_icon_badge.dart';
+import 'package:duwitku/ui/features/profile/widgets/category_icon_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Bottom sheet tambah/ubah kategori kustom dengan guard BR-11 dan pemilih ikon.
+/// Bottom sheet tambah/ubah kategori kustom dengan live preview, saran ikon otomatis,
+/// pemilih ikon bergrup, dan guard BR-11.
 class CategoryFormSheet extends ConsumerStatefulWidget {
   const CategoryFormSheet({super.key, this.category});
 
@@ -23,12 +26,14 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
   late CategoryType _selectedType;
   late String _selectedIconName;
   bool _isEditMode = false;
+  bool _hasManuallyPickedIcon = false;
   bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
     _isEditMode = widget.category != null;
+    _hasManuallyPickedIcon = _isEditMode;
     _nameController = TextEditingController(text: widget.category?.name ?? '');
     _selectedType = widget.category?.type ?? CategoryType.expense;
     _selectedIconName = widget.category?.iconName?.trim().isNotEmpty == true
@@ -40,6 +45,17 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
   void dispose() {
     _nameController.dispose();
     super.dispose();
+  }
+
+  void _onNameChanged(String value) {
+    setState(() {
+      if (!_isEditMode && !_hasManuallyPickedIcon) {
+        final suggested = IconHelper.suggestForName(value);
+        if (suggested != null) {
+          _selectedIconName = suggested.key;
+        }
+      }
+    });
   }
 
   Future<void> _submit() async {
@@ -104,8 +120,14 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final colors = context.duwitkuColors;
-    final icons = IconHelper.getAllIcons();
     final isExpense = _selectedType == CategoryType.expense;
+    final typedName = _nameController.text.trim();
+    final previewSpec = IconHelper.resolveSpec(
+      iconName: _selectedIconName,
+      categoryName: typedName,
+    );
+    final typeAccent = isExpense ? colors.expense : colors.income;
+    final typeBg = isExpense ? colors.expenseContainer : colors.incomeContainer;
 
     return SafeArea(
       top: false,
@@ -126,19 +148,87 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                 Text(
                   _isEditMode ? 'Ubah Kategori' : 'Kategori Baru',
                   style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.md),
+                Container(
+                  key: const ValueKey('category_form_preview'),
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceMuted.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                    border: Border.all(color: colors.cardBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      CategoryIconBadge(
+                        iconName: _selectedIconName,
+                        categoryName: typedName,
+                        size: 52,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              typedName.isEmpty ? 'Nama Kategori' : typedName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.cardTitle(
+                                context,
+                                color: typedName.isEmpty
+                                    ? colors.subtleText
+                                    : colorScheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: AppSpacing.xs,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.sm,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: typeBg,
+                                    borderRadius: BorderRadius.circular(
+                                      AppSpacing.radiusPill,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    isExpense ? 'Pengeluaran' : 'Pemasukan',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: typeAccent,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '• Ikon: ${previewSpec.label}',
+                                  style: AppTypography.caption(
+                                    context,
+                                    color: colors.subtleText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
                 SegmentedButton<CategoryType>(
                   showSelectedIcon: false,
                   style: SegmentedButton.styleFrom(
-                    selectedBackgroundColor: isExpense
-                        ? colors.expenseContainer
-                        : colors.incomeContainer,
-                    selectedForegroundColor: isExpense
-                        ? colors.expense
-                        : colors.income,
+                    selectedBackgroundColor: typeBg,
+                    selectedForegroundColor: typeAccent,
                   ),
                   segments: const [
                     ButtonSegment(
@@ -158,79 +248,54 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                       : (selection) =>
                             setState(() => _selectedType = selection.first),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.md),
                 TextFormField(
+                  key: const ValueKey('category_name_field'),
                   controller: _nameController,
                   enabled: !_isSubmitting,
                   autofocus: !_isEditMode,
                   textInputAction: TextInputAction.done,
+                  onChanged: _onNameChanged,
                   decoration: const InputDecoration(
                     labelText: 'Nama Kategori',
-                    hintText: 'Mis. Kopi, Freelance, Transport',
+                    hintText: 'Mis. Jajan, Parkir, Bensin, Kopi',
                     prefixIcon: Icon(Icons.label_outline_rounded),
                   ),
                   validator: (value) => (value == null || value.trim().isEmpty)
                       ? 'Nama tidak boleh kosong'
                       : null,
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Pilih Ikon',
-                  style: AppTypography.cardTitle(
-                    context,
-                    color: colorScheme.onSurface,
-                  ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Pilih Ikon',
+                      style: AppTypography.cardTitle(
+                        context,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    if (!_isEditMode && !_hasManuallyPickedIcon)
+                      Text(
+                        'Saran otomatis aktif',
+                        style: AppTypography.caption(
+                          context,
+                          color: colorScheme.primary,
+                        ).copyWith(fontWeight: FontWeight.w600),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                SizedBox(
-                  height: 52,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: icons.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(width: AppSpacing.sm),
-                    itemBuilder: (context, index) {
-                      final entry = icons[index];
-                      final isSelected = entry.key == _selectedIconName;
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.radiusMd,
-                        ),
-                        onTap: _isSubmitting
-                            ? null
-                            : () =>
-                                  setState(() => _selectedIconName = entry.key),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? colorScheme.primaryContainer
-                                : colors.surfaceMuted,
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.radiusMd,
-                            ),
-                            border: Border.all(
-                              color: isSelected
-                                  ? colorScheme.primary
-                                  : colors.cardBorder,
-                              width: isSelected ? 1.5 : 1,
-                            ),
-                          ),
-                          child: Icon(
-                            entry.value,
-                            size: 22,
-                            color: isSelected
-                                ? colorScheme.primary
-                                : colors.subtleText,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                CategoryIconPicker(
+                  selectedIconName: _selectedIconName,
+                  enabled: !_isSubmitting,
+                  onSelected: (key) => setState(() {
+                    _selectedIconName = key;
+                    _hasManuallyPickedIcon = true;
+                  }),
                 ),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppSpacing.lg),
                 Row(
                   children: [
                     Expanded(
@@ -244,6 +309,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: FilledButton(
+                        key: const ValueKey('category_submit_button'),
                         onPressed: _isSubmitting ? null : _submit,
                         child: _isSubmitting
                             ? SizedBox(

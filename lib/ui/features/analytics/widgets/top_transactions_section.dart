@@ -1,10 +1,10 @@
-import 'package:duwitku/core/utils/icon_helper.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/domain/models/transaction.dart';
 import 'package:duwitku/domain/use_cases/analytics_calculator.dart';
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
 import 'package:duwitku/ui/core/theme/app_typography.dart';
 import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/category_icon_badge.dart';
 import 'package:duwitku/ui/core/widgets/currency_text.dart';
 import 'package:duwitku/ui/core/widgets/duwitku_card.dart';
 import 'package:flutter/material.dart';
@@ -94,13 +94,11 @@ class _TopListCard extends StatelessWidget {
               final category = categoryMap[trx.categoryId];
               return ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  backgroundColor: containerColor,
-                  child: Icon(
-                    IconHelper.getIcon(category?.iconName),
-                    color: accentColor,
-                    size: 18,
-                  ),
+                leading: CategoryIconBadge(
+                  iconName: category?.iconName,
+                  categoryName: category?.name,
+                  size: 40,
+                  showShadow: false,
                 ),
                 title: Text(
                   trx.description ?? category?.name ?? 'Transaksi',

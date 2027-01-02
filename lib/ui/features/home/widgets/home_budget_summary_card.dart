@@ -1,4 +1,3 @@
-import 'package:duwitku/core/utils/icon_helper.dart';
 import 'package:duwitku/domain/models/budget.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/domain/models/transaction.dart' as t;
@@ -6,6 +5,7 @@ import 'package:duwitku/domain/use_cases/budget_progress_calculator.dart';
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
 import 'package:duwitku/ui/core/theme/app_typography.dart';
 import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/category_icon_badge.dart';
 import 'package:duwitku/ui/core/widgets/currency_text.dart';
 import 'package:duwitku/ui/core/widgets/duwitku_card.dart';
 import 'package:flutter/material.dart';
@@ -327,18 +327,11 @@ class _TopBudgetItemRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              ),
-              child: Icon(
-                IconHelper.getIcon(category?.iconName),
-                color: color,
-                size: 18,
-              ),
+            CategoryIconBadge(
+              iconName: category?.iconName,
+              categoryName: category?.name,
+              size: 36,
+              showShadow: false,
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(

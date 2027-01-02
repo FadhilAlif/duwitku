@@ -6,6 +6,7 @@ import 'package:duwitku/domain/models/budget.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
 import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/category_icon_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_multi_formatter/flutter_multi_formatter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -264,7 +265,23 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                               .map(
                                 (c) => DropdownMenuItem(
                                   value: c,
-                                  child: Text(c.name),
+                                  child: Row(
+                                    children: [
+                                      CategoryIconBadge(
+                                        iconName: c.iconName,
+                                        categoryName: c.name,
+                                        size: 24,
+                                        showShadow: false,
+                                      ),
+                                      const SizedBox(width: AppSpacing.sm),
+                                      Expanded(
+                                        child: Text(
+                                          c.name,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               )
                               .toList(),

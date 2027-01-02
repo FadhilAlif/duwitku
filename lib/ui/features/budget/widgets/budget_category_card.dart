@@ -1,9 +1,9 @@
-import 'package:duwitku/core/utils/icon_helper.dart';
 import 'package:duwitku/domain/models/budget.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
 import 'package:duwitku/ui/core/theme/app_typography.dart';
 import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/category_icon_badge.dart';
 import 'package:duwitku/ui/core/widgets/currency_text.dart';
 import 'package:duwitku/ui/core/widgets/duwitku_card.dart';
 import 'package:flutter/material.dart';
@@ -47,18 +47,10 @@ class BudgetCategoryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: barColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                ),
-                child: Icon(
-                  IconHelper.getIcon(category?.iconName),
-                  color: barColor,
-                  size: 22,
-                ),
+              CategoryIconBadge(
+                iconName: category?.iconName,
+                categoryName: category?.name,
+                size: 46,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(

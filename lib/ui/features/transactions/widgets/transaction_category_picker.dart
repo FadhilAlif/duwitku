@@ -1,9 +1,9 @@
 import 'package:duwitku/core/providers/category_provider.dart';
-import 'package:duwitku/core/utils/icon_helper.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/domain/models/transaction.dart' as t;
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
 import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/core/widgets/category_icon_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -57,10 +57,9 @@ class TransactionCategoryPicker extends ConsumerWidget {
               final isSelected = selectedCategory?.id == category.id;
               return ChoiceChip(
                 label: Text(category.name),
-                avatar: Icon(
-                  IconHelper.getIcon(category.iconName),
-                  size: 18,
-                  color: isSelected ? accent : colors.subtleText,
+                avatar: CategoryIconBadge.chipAvatar(
+                  iconName: category.iconName,
+                  categoryName: category.name,
                 ),
                 selected: isSelected,
                 selectedColor: selectedBg,
