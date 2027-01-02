@@ -46,20 +46,24 @@ class CurrencyText extends StatelessWidget {
       ? _compactFormatter.format(amount)
       : _fullFormatter.format(amount);
 
-  /// Format ringkas ala Indonesia (`Rp 57rb`, `Rp 6,5jt`, `Rp 215rb`, `Rp 1,2M`).
-  static String formatShort(double amount, {bool includeSymbol = true}) {
+  /// Format ringkas ala Indonesia (`Rp 57rb`, `Rp 6,5jt`, `Rp 5,66jt`, `Rp 1,2M`).
+  static String formatShort(
+    double amount, {
+    bool includeSymbol = true,
+    int maxDecimals = 1,
+  }) {
     final abs = amount.abs();
     final sign = amount < 0 ? '-' : '';
     final prefix = includeSymbol ? 'Rp ' : '';
 
     String formatScaled(double value, String suffix) {
-      if (value >= 100) {
+      if (value >= 100 || maxDecimals <= 0) {
         return '${value.round()}$suffix';
       }
-      final fixed = value.toStringAsFixed(1);
-      final cleaned = fixed.endsWith('.0')
-          ? fixed.substring(0, fixed.length - 2)
-          : fixed.replaceAll('.', ',');
+      final fixed = value.toStringAsFixed(maxDecimals);
+      final cleaned = fixed
+          .replaceFirst(RegExp(r'\.?0+$'), '')
+          .replaceAll('.', ',');
       return '$cleaned$suffix';
     }
 

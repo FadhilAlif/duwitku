@@ -6,6 +6,7 @@ import 'package:duwitku/ui/features/budget/budget_screen.dart';
 import 'package:duwitku/ui/features/wallet/wallet_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 /// Hub Keuangan dengan compact pill segmented TabBar satu baris agar grafik & kartu langsung terlihat.
 class FinanceHubScreen extends ConsumerStatefulWidget {
@@ -47,6 +48,7 @@ class _FinanceHubScreenState extends ConsumerState<FinanceHubScreen>
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final colors = context.duwitkuColors;
+    final activeTab = ref.watch(financeHubTabProvider);
 
     ref.listen<int>(financeHubTabProvider, (_, next) {
       if (_tabController.index != next) {
@@ -68,11 +70,43 @@ class _FinanceHubScreenState extends ConsumerState<FinanceHubScreen>
               ),
               child: Column(
                 children: [
-                  Text(
-                    'Keuangan',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
+                  SizedBox(
+                    height: 40,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Text(
+                          'Keuangan',
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                              ),
+                        ),
+                        if (activeTab == FinanceHubTab.budget)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: colors.surfaceElevated,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: colors.cardBorder),
+                              ),
+                              child: IconButton(
+                                key: const ValueKey('budget_settings_button'),
+                                tooltip: 'Pengaturan Anggaran',
+                                visualDensity: VisualDensity.compact,
+                                icon: Icon(
+                                  Icons.settings_outlined,
+                                  size: 20,
+                                  color: colorScheme.onSurface,
+                                ),
+                                onPressed: () =>
+                                    context.push('/budget_settings'),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -88,6 +122,9 @@ class _FinanceHubScreenState extends ConsumerState<FinanceHubScreen>
                     ),
                     child: TabBar(
                       controller: _tabController,
+                      onTap: (index) => ref
+                          .read(financeHubTabProvider.notifier)
+                          .selectTab(index),
                       dividerHeight: 0,
                       indicatorSize: TabBarIndicatorSize.tab,
                       indicator: BoxDecoration(

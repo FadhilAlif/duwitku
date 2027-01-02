@@ -57,6 +57,145 @@ class BudgetRepository {
     );
   }
 
+  /// Stream anggaran yang beririsan dengan rentang [startDate]..[endDate] (BR-15).
+  Stream<List<Budget>> streamBudgetsInRange({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('Pengguna tidak terautentikasi');
+    }
+
+    final startIso = _formatDateOnly(startDate);
+    final endIso = _formatDateOnly(endDate);
+
+    return createRealtimeQueryStream<List<Budget>>(
+      client: _client,
+      channelName: 'budgets_range_${userId}_${startIso}_$endIso',
+      subscriptions: [
+        RealtimeTableSubscription(
+          table: 'budgets',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+        ),
+      ],
+      fetcher: () async {
+        final response = await _client
+            .from('budgets')
+            .select()
+            .eq('user_id', userId)
+            .lte('start_date', '${endIso}T23:59:59.999Z')
+            .gte('end_date', startIso);
+
+        return (response as List)
+            .map((map) => Budget.fromJson(map as Map<String, dynamic>))
+            .toList();
+      },
+    );
+  }
+
+  Future<List<Budget>> _fetchBudgetsOverlappingMonth(
+    String userId,
+    DateTime month,
+  ) async {
+    final monthStartIso = _formatDateOnly(DateTime(month.year, month.month, 1));
+    final monthEndIso = _formatDateOnly(
+      DateTime(month.year, month.month + 1, 0),
+    );
+    final response = await _client
+        .from('budgets')
+        .select()
+        .eq('user_id', userId)
+        .lte('start_date', '${monthEndIso}T23:59:59.999Z')
+        .gte('end_date', monthStartIso);
+
+    return (response as List)
+        .map((map) => Budget.fromJson(map as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Menyalin anggaran dari bulan terakhir sebelumnya ke [targetMonth],
+  /// melewati kategori yang sudah memiliki anggaran pada [targetMonth].
+  Future<int> copyLatestBudgetsToMonth(DateTime targetMonth) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('Pengguna tidak terautentikasi');
+    }
+
+    final targetStart = DateTime(targetMonth.year, targetMonth.month, 1);
+    final targetEnd = DateTime(targetMonth.year, targetMonth.month + 1, 0);
+    final targetStartIso = _formatDateOnly(targetStart);
+    final targetEndIso = _formatDateOnly(targetEnd);
+
+    final existing = await _fetchBudgetsOverlappingMonth(userId, targetMonth);
+    final existingCategoryIds = existing.map((b) => b.categoryId).toSet();
+
+    final prevDay = targetStart.subtract(const Duration(days: 1));
+    final prevDayIso = _formatDateOnly(prevDay);
+    final priorResponse = await _client
+        .from('budgets')
+        .select()
+        .eq('user_id', userId)
+        .lte('end_date', '${prevDayIso}T23:59:59.999Z')
+        .order('end_date', ascending: false);
+
+    final priorBudgets = (priorResponse as List)
+        .map((map) => Budget.fromJson(map as Map<String, dynamic>))
+        .toList();
+    if (priorBudgets.isEmpty) return 0;
+
+    final latest = priorBudgets.first;
+    final latestYear = latest.endDate.year;
+    final latestMonth = latest.endDate.month;
+
+    final seenCategories = <int>{...existingCategoryIds};
+    final payloads = <Map<String, dynamic>>[];
+
+    for (final budget in priorBudgets) {
+      if (budget.endDate.year != latestYear ||
+          budget.endDate.month != latestMonth) {
+        continue;
+      }
+      if (!seenCategories.add(budget.categoryId)) continue;
+
+      payloads.add({
+        'user_id': userId,
+        'category_id': budget.categoryId,
+        'amount_limit': budget.amountLimit,
+        'start_date': targetStartIso,
+        'end_date': targetEndIso,
+      });
+    }
+
+    if (payloads.isEmpty) return 0;
+
+    await _client.from('budgets').insert(payloads);
+    return payloads.length;
+  }
+
+  /// Menghapus seluruh anggaran yang beririsan dengan [month].
+  Future<int> deleteBudgetsForMonth(DateTime month) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      throw Exception('Pengguna tidak terautentikasi');
+    }
+
+    final existing = await _fetchBudgetsOverlappingMonth(userId, month);
+    final ids = existing.map((b) => b.id).toList();
+    if (ids.isEmpty) return 0;
+
+    await _client
+        .from('budgets')
+        .delete()
+        .eq('user_id', userId)
+        .inFilter('id', ids);
+    return ids.length;
+  }
+
   Future<void> createBudget(Budget budget) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {

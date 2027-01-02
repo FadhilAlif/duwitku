@@ -1,4 +1,5 @@
 import 'package:duwitku/domain/models/ai_chat_models.dart';
+import 'package:duwitku/domain/models/budget_cycle_mode.dart';
 import 'package:duwitku/domain/models/notification_schedule.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,6 +19,9 @@ class LocalPrefsService {
   static const String aiGeminiModelKey = 'duwitku.ai_gemini_model';
   static const String aiClaudeModelKey = 'duwitku.ai_claude_model';
   static const String homeQuickShortcutsKey = 'duwitku.home_quick_shortcuts';
+  static const String budgetCycleModeKey = 'duwitku.budget_cycle_mode';
+  static const String budgetLastRolloverPrefix =
+      'duwitku.budget_last_rollover_';
 
   final SharedPreferences _prefs;
 
@@ -89,4 +93,19 @@ class LocalPrefsService {
 
   Future<void> setHomeQuickShortcutIds(List<String> ids) =>
       _prefs.setStringList(homeQuickShortcutsKey, ids);
+
+  BudgetCycleMode getBudgetCycleMode() =>
+      BudgetCycleMode.fromStorage(_prefs.getString(budgetCycleModeKey));
+
+  Future<void> setBudgetCycleMode(BudgetCycleMode mode) =>
+      _prefs.setString(budgetCycleModeKey, mode.storageValue);
+
+  String? getLastBudgetRolloverMonth(String userId) =>
+      _prefs.getString('$budgetLastRolloverPrefix$userId');
+
+  Future<void> setLastBudgetRolloverMonth(String userId, String yearMonth) =>
+      _prefs.setString('$budgetLastRolloverPrefix$userId', yearMonth);
+
+  Future<void> clearLastBudgetRolloverMonth(String userId) =>
+      _prefs.remove('$budgetLastRolloverPrefix$userId');
 }

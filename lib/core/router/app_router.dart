@@ -14,6 +14,7 @@ import 'package:duwitku/ui/features/auth/input_phone_screen.dart';
 import 'package:duwitku/ui/features/auth/login_screen.dart';
 import 'package:duwitku/ui/features/auth/register_screen.dart';
 import 'package:duwitku/ui/features/auth/splash_screen.dart';
+import 'package:duwitku/ui/features/budget/budget_settings_screen.dart';
 import 'package:duwitku/ui/features/finance_hub/finance_hub_screen.dart';
 import 'package:duwitku/ui/features/home/home_screen.dart';
 import 'package:duwitku/ui/features/profile/edit_profile_screen.dart';
@@ -219,6 +220,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/analytics',
         builder: (context, state) => const AnalyticsScreen(),
+      ),
+      GoRoute(
+        path: '/budget_settings',
+        builder: (context, state) => const BudgetSettingsScreen(),
       ),
     ],
     redirect: (context, state) {

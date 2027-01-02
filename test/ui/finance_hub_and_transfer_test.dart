@@ -68,6 +68,12 @@ void main() {
           budgetTransactionsStreamProvider.overrideWith(
             (_) => Stream.value(const <Transaction>[]),
           ),
+          budgetSixMonthBudgetsProvider.overrideWith(
+            (_) => Stream.value(const <Budget>[]),
+          ),
+          budgetSixMonthTransactionsProvider.overrideWith(
+            (_) => Stream.value(const <Transaction>[]),
+          ),
           walletsStreamProvider.overrideWith(
             (_) => Stream.value(sampleWallets),
           ),
@@ -80,14 +86,20 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(AnalyticsScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('budget_settings_button')), findsNothing);
 
     await tester.tap(find.text('Anggaran'));
     await tester.pumpAndSettle();
     expect(find.byType(BudgetScreen), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('budget_settings_button')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Dompet'));
     await tester.pumpAndSettle();
     expect(find.byType(WalletScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('budget_settings_button')), findsNothing);
     expect(find.text('BCA'), findsOneWidget);
   });
 

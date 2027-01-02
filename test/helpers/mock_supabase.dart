@@ -292,6 +292,7 @@ class FakeSupabaseStreamFilterBuilder extends Fake
 class FakeSupabaseQueryBuilder extends Fake implements SupabaseQueryBuilder {
   FakeSupabaseQueryBuilder({
     this.selectResult = const [],
+    this.queuedSelectResults,
     this.singleResult,
     this.hasSingleResult = false,
     this.maybeSingleResult,
@@ -305,6 +306,7 @@ class FakeSupabaseQueryBuilder extends Fake implements SupabaseQueryBuilder {
   }) : _streamEvents = streamEvents;
 
   PostgrestList selectResult;
+  List<PostgrestList>? queuedSelectResults;
   Object? selectError;
   PostgrestMap? singleResult;
   bool hasSingleResult;
@@ -332,11 +334,15 @@ class FakeSupabaseQueryBuilder extends Fake implements SupabaseQueryBuilder {
 
     final useSingleOverride = hasSingleResult || hasMaybeSingleResult;
     final singleValue = hasSingleResult ? singleResult : maybeSingleResult;
+    final queued = queuedSelectResults;
+    final response = (queued != null && queued.isNotEmpty)
+        ? queued.removeAt(0)
+        : selectResult;
 
     return FakePostgrestFilterBuilder<PostgrestList>(
       () async {
         if (selectError != null) throw selectError!;
-        return selectResult;
+        return response;
       },
       query: query,
       singleValue: singleValue,

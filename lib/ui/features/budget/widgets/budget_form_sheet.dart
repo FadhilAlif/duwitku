@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:duwitku/core/providers/budget_provider.dart';
 import 'package:duwitku/core/providers/category_provider.dart';
+import 'package:duwitku/core/providers/home_provider.dart';
 import 'package:duwitku/domain/models/budget.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
@@ -120,6 +121,9 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
           ),
         );
       }
+      ref.invalidate(budgetsStreamProvider);
+      ref.invalidate(budgetSixMonthBudgetsProvider);
+      ref.invalidate(homeMonthBudgetsProvider);
       if (!mounted) return;
       Navigator.of(context).pop();
     } catch (e) {
@@ -169,6 +173,8 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
     try {
       await ref.read(budgetRepositoryProvider).deleteBudget(widget.budget!.id);
       ref.invalidate(budgetsStreamProvider);
+      ref.invalidate(budgetSixMonthBudgetsProvider);
+      ref.invalidate(homeMonthBudgetsProvider);
       navigator.pop();
     } catch (e) {
       if (!mounted) return;
