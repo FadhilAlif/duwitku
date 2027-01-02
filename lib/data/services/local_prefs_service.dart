@@ -1,8 +1,10 @@
+import 'package:duwitku/domain/models/ai_chat_models.dart';
 import 'package:duwitku/domain/models/notification_schedule.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Layanan persistensi preferensi lokal (tema, toggle privasi saldo, & jadwal pengingat).
+/// Layanan persistensi preferensi lokal (tema, toggle privasi saldo,
+/// jadwal pengingat, & preferensi non-secret AI provider).
 class LocalPrefsService {
   LocalPrefsService(this._prefs);
 
@@ -12,6 +14,9 @@ class LocalPrefsService {
       'duwitku.wallet_balance_visible';
   static const String notificationSchedulesKey =
       'duwitku.notification_schedules';
+  static const String aiProviderKey = 'duwitku.ai_provider';
+  static const String aiGeminiModelKey = 'duwitku.ai_gemini_model';
+  static const String aiClaudeModelKey = 'duwitku.ai_claude_model';
 
   final SharedPreferences _prefs;
 
@@ -49,4 +54,32 @@ class LocalPrefsService {
         notificationSchedulesKey,
         NotificationSchedule.encodeList(schedules),
       );
+
+  AiProviderType getAiProviderType() =>
+      AiProviderType.fromStorage(_prefs.getString(aiProviderKey));
+
+  Future<void> setAiProviderType(AiProviderType provider) =>
+      _prefs.setString(aiProviderKey, provider.storageValue);
+
+  String getAiGeminiModel() {
+    final stored = _prefs.getString(aiGeminiModelKey);
+    if (stored == null || stored.trim().isEmpty) {
+      return AiProviderConfig.defaultGeminiModel;
+    }
+    return stored.trim();
+  }
+
+  Future<void> setAiGeminiModel(String model) =>
+      _prefs.setString(aiGeminiModelKey, model.trim());
+
+  String getAiClaudeModel() {
+    final stored = _prefs.getString(aiClaudeModelKey);
+    if (stored == null || stored.trim().isEmpty) {
+      return AiProviderConfig.defaultClaudeModel;
+    }
+    return stored.trim();
+  }
+
+  Future<void> setAiClaudeModel(String model) =>
+      _prefs.setString(aiClaudeModelKey, model.trim());
 }

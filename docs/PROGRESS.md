@@ -6,7 +6,7 @@
 | **Tanggal Mulai** | 2026-12-30 |
 | **Target Selesai** | Bertahap (4 Prioritas: P0 → P1 → P2 → P3) |
 | **Status Keseluruhan** | 🟡 In Progress |
-| **Persentase Selesai** | ~85% (Fase 0–2 repo & CI, Fase 3–6 selesai, Fase 7 UI End-to-End selesai) |
+| **Persentase Selesai** | ~95% (Fase 0–2 repo & CI selesai, Fase 3–7 selesai 100%, Fase 8 siap rilis di repo) |
 | **PIC / Penanggung Jawab** | Fadhil Alif & AI Coding Agent |
 | **Branch Target** | `reengineer/v4` (bercabang dari `development`) |
 
@@ -23,8 +23,8 @@
 | **4** | P1 | Bugfix Kritis Seluruh Fitur Eksisting (`T1.1`–`T1.6`) | 🟢 Selesai | 1–2 hari | ~1 jam | Remote + Local |
 | **5** | P1 | Automated Testing Suite (`test/domain`, `test/data`, `test/ui`) | 🟢 Selesai | 1 hari | ~1 jam | Remote / CI |
 | **6** | P2 | Refactor Feature-First, Pecah God Screens & Bangun Design System v4 | 🟢 Selesai | 2 hari | ~2 jam | Remote + Local |
-| **7** | P2–P3 | Rombak UI End-to-End (Hot Reload) & Fitur Baru P3 | 🟡 In Progress | 3–5 hari | ~2 jam | **Local** + Remote |
-| **8** | P3 | Release Readiness Android/iOS, Sync README & Final Audit | 🔴 Belum | 1 hari | - | Local |
+| **7** | P2–P3 | Rombak UI End-to-End (Hot Reload) & Fitur Baru P3 | 🟢 Selesai | 3–5 hari | ~4 jam | **Local** + Remote |
+| **8** | P3 | Release Readiness Android/iOS, Sync README & Final Audit | 🟡 In Progress | 1 hari | ~1 jam | Local |
 
 > **Indikator Status**: 🔴 Belum Dimulai | 🟡 Sedang Berjalan (In Progress) | 🟢 Selesai (Completed) | ⚠️ Terkendala (Blocked)
 
@@ -135,7 +135,7 @@
 
 ## FASE 7 (P2–P3) — Rombak UI End-to-End (Local Hot Reload) & Fitur Baru
 
-**Status**: 🟡 In Progress (UI End-to-End Selesai — Fitur Baru P3 Pending)
+**Status**: 🟢 Selesai
 
 ### Rombak UI Bertahap per Fitur *(Kode UI selesai; direkomendasikan cek visual Hot Reload di HP/Emulator lokal)*
 - [x] Bottom Navigation Bar & Quick Add Sheet (docked 5-slot `Beranda | Transaksi | (+) | Keuangan | Profil`, FAB tidak menutupi kartu konten).
@@ -146,25 +146,25 @@
 - [x] Auth, Onboarding, Profil & Kelola Kategori (`SCR-01`–`SCR-04`, `SCR-12`, `SCR-20`).
 
 ### Fitur Baru P3
-- [ ] Aktifkan **AI Financial Assistant** (`/chat_prompt`) via Edge Function `ai-chat`.
-- [ ] Bangun ulang **Custom Multi-Schedule Notification Scheduler** buatan user (judul/pesan kustom, jam, hari berulang, toggle per jadwal, perbaikan `flutter_timezone` — tanpa merge kotor log dari `feat/notification`).
-- [ ] Tambah tampilan **Riwayat Transfer** (membaca tabel `wallet_transfers`).
-- [ ] Tambah opsi **Import CSV** untuk memindahkan riwayat transaksi eksternal (misal catatan Okt–Des dari aplikasi lain).
+- [x] Aktifkan **AI Financial Assistant** (`/chat_prompt`) via Edge Function `ai-chat` (mode **Asisten**, **Audit**, **Roasting** + konteks finansial bebas PII + **BYOK Gemini & Claude** terenkripsi via `flutter_secure_storage`).
+- [x] Bangun ulang **Custom Multi-Schedule Notification Scheduler** buatan user (judul/pesan kustom, jam, hari berulang, toggle per jadwal, perbaikan `flutter_timezone` — tanpa merge kotor log dari `feat/notification`).
+- [x] Tambah tampilan **Riwayat Transfer** (membaca tabel `wallet_transfers`).
+- [x] Tambah opsi **Import CSV** untuk memindahkan riwayat transaksi eksternal (misal catatan Okt–Des dari aplikasi lain).
 - [x] Tambah **Theme Switcher** (Light / Dark / System) di halaman Profil (terhubung ke `themeModeProvider` & persisten via `SharedPreferences`).
-- [ ] Tampilkan versi aplikasi dinamis di halaman Profil (`package_info_plus`).
-- [ ] Tambah **Lupa Kata Sandi** pada halaman Login.
+- [x] Tampilkan versi aplikasi dinamis di halaman Profil (`package_info_plus`).
+- [x] Tambah **Lupa Kata Sandi** pada halaman Login.
 
 ---
 
 ## FASE 8 (P3) — Release Readiness & Final Audit
 
-**Status**: 🔴 Belum
+**Status**: 🟡 In Progress (Konfigurasi repo & dokumentasi selesai; menunggu rilis manual di perangkat lokal)
 
-- [ ] Ganti `applicationId` dari `com.example.duwitku` ke ID produksi final.
-- [ ] Aktifkan release signing keystore (lokal, tidak di-commit) dan aktifkan R8 `isMinifyEnabled = true` + ProGuard rules teruji.
-- [ ] Tambah `<queries>` `android.speech.RecognitionService` & rapikan storage permission di `AndroidManifest.xml`.
-- [ ] Tambah `GIDClientID` & `CFBundleURLTypes` di `ios/Runner/Info.plist` untuk Google Sign-In iOS.
-- [ ] Sinkronkan `README.md` (skema DB aktual, setup Edge Functions, & screenshot UI v4) dan `docs/USER_GUIDE.md`.
+- [ ] Ganti `applicationId` dari `com.example.duwitku` ke ID produksi final *(dipertahankan selama dev/testing agar SHA-1 Google Sign-In lokal tetap cocok)*.
+- [x] Aktifkan loader release signing keystore opsional (fallback ke debug bila `android/key.properties` belum ada, di-ignore Git) dan aktifkan R8 `isMinifyEnabled = true` + `isShrinkResources = true` + `proguard-rules.pro` bersih.
+- [x] Tambah `<queries>` `android.speech.RecognitionService` & rapikan storage permission (`maxSdkVersion`) di `AndroidManifest.xml`.
+- [x] Tambah template `GIDClientID` & `CFBundleURLTypes` di `ios/Runner/Info.plist` untuk Google Sign-In iOS.
+- [x] Sinkronkan `README.md` (skema DB aktual, setup Edge Functions & BYOK) dan `docs/USER_GUIDE.md` (`v4.0.0`).
 - [ ] Verifikasi `flutter build appbundle --release`, test E2E di perangkat fisik (Kamera, Mic, Google Sign-In, Export PDF/CSV), & merge PR ke `development`/`main`.
 
 ---
@@ -185,6 +185,11 @@
 - Selesai Fase 5: menambahkan `mocktail: ^1.0.4`, menaikkan `sign_in_button` ke `^5.0.0` (menarik `font_awesome_flutter` 11.0.0 yang kompatibel dengan `final class IconData` di Flutter 3.50), membuat kalkulator domain murni `BudgetProgressCalculator` dan `AnalyticsCalculator`, mock harness `test/helpers/mock_supabase.dart`, melengkapi unit test domain (`budget_progress_calculator_test.dart`, `analytics_calculator_test.dart`), 5 suite repository di `test/data/` (`transaction`, `wallet`, `category`, `profile`, `budget`), serta 3 widget test alur kritis di `test/ui/` (`transaction_form_screen_test.dart`, `transaction_filter_sheet_test.dart`, `auth_navigation_guard_test.dart`) — format check strict lolos (97 file), `flutter analyze --no-fatal-infos` exit 0 (0 error/warning), dan seluruh **64/64 test lulus**.
 - Selesai Fase 6: memigrasikan struktur folder `lib/` ke arsitektur v4 Feature-First (`core/`, `data/`, `domain/`, `ui/core/`, `ui/features/`), memigrasikan navigasi utama ke `GoRouter` `StatefulShellRoute.indexedStack` (`MainShellScreen`) dengan `NoTransitionPage` pada `/` dan shell root (mencegah `Duplicate GlobalKey` saat redirect cepat) serta menghapus delay 2 detik di `SplashScreen` (`ADR-05`), memecah `analytics_screen.dart` (2.081 LOC) menjadi 10 file modular ≤ 236 LOC (`analytics_screen.dart`, `analytics_provider.dart`, 8 widget), menyatukan `receipt_review_screen.dart` + `voice_input_review_screen.dart` (1.813 LOC) menjadi `TransactionBatchReviewScreen` + 2 widget ≤ 326 LOC, membangun Design System v4 (`AppTheme`, `DuwitkuColors` WCAG AA, `AppTypography`, `AppSpacing`, serta 5 shared widgets), menambahkan `shared_preferences` + `LocalPrefsService` untuk persistensi `ThemeMode` & visibilitas saldo, memperbarui/menambah test (`local_prefs_service_test.dart`, `transaction_batch_review_screen_test.dart`, `auth_navigation_guard_test.dart`) — `dart format` strict lolos (120 file), `flutter analyze --no-fatal-infos` exit 0 (0 error/warning), dan seluruh **68/68 test lulus**.
 - Selesai Fase 7 Rombak UI End-to-End (3 gelombang, inspirasi Finora × Olivo Deep Emerald): membundel font statis `PlusJakartaSans` (5 bobot + `OFL.txt`) & meningkatkan Design System v4.1 (`DuwitkuColors` dark charcoal elevation, `cardBorder`, `surfaceMuted`, `categoryColor`, `tabularFigures`); merombak **Wave 1** (`MainShellScreen` docked 5-slot dengan tombol `+` tengah & Quick Add 4 opsi, `HomeScreen` hero Deep Emerald + activity chart, `TransactionScreen`/Filter/Summary Strip/`TransactionFormScreen` modular); **Wave 2** (`FinanceHubScreen` pill segmented `TabBar`, `AnalyticsScreen` donut overview, `BudgetScreen` modular 4 file, seluruh suite `Wallet` + `TransferScreen` gaya Olivo + `finance_hub_and_transfer_test.dart`); **Wave 3** (`ProfileScreen` dengan `WhatsAppBotBanner`, Theme Switcher persisten `Sistem/Terang/Gelap`, switch `Sembunyikan Saldo`, `EditProfileScreen`, `ManageCategoriesScreen` modular + `CategoryFormSheet` dengan pemilih ikon & guard `BR-11`/`BR-09`, polesan `Login`/`Register`/`InputPhone`/`Splash`, dan tokenisasi penuh `VoiceInput`/`ScanStruk`/`Preview`/`ChatPrompt`/camera widgets + `profile_and_theme_switcher_test.dart`) — `ZERO_HARDCODED_ALL=OK`, `ZERO_SUPABASE_UI=OK`, seluruh file `lib/ui/features/` ≤ 380 LOC, `flutter analyze --no-fatal-infos` exit 0 (0 error/warning), dan seluruh **76/76 test lulus**.
+
+### 2027-01-02
+- **Backlog Wave A (`b322722`)**: Menambahkan **Riwayat Transfer** (`/transfer_history`), **Lupa Kata Sandi** (`ForgotPasswordSheet` + `resetPasswordForEmail`), dan versi aplikasi dinamis (`package_info_plus` + `appVersionProvider`), bump `version: 4.0.0+1`, serta `wave_a_p3_features_test.dart` (**80/80 test lulus**).
+- **Backlog Wave B (`172477a`)**: Menambahkan **Custom Multi-Schedule Notification Scheduler** (`/notifications` dengan `flutter_local_notifications`, `flutter_timezone`, `timezone`, core library desugaring Android, & widget modular `notification_schedule_cards.dart`), **Import CSV Transaksi** (`/import_csv` dengan `file_picker`, `CsvTransactionImporter`, pemetaan kolom, dialog `PasteCsvDialog` dengan lifecycle controller aman, & widget modular `import_csv_preview_widgets.dart`), serta 3 suite test Wave B (**90/90 test lulus**).
+- **Backlog Wave C + Fase 8**: Mengupgrade Edge Function `ai-chat` (persona `assistant`/`audit`/`roast` & `financial_context`), membangun **Asisten Keuangan AI** (`/chat_prompt`) lengkap dengan `FinancialContextBuilder` bebas PII, penyimpanan API key terenkripsi **BYOK Gemini & Claude** (`flutter_secure_storage`), provider `currentUserIdProvider`-scoped (`BR-16`), `AiChatBubble`, `AiProviderSettingsSheet`, pintasan 1-ketuk dari `HomeScreen` & Quick Add sheet, unit/widget test Wave C, konfigurasi Fase 8 (`AndroidManifest.xml`, `proguard-rules.pro`, `build.gradle.kts` R8 + optional `key.properties`, `.gitignore`, template iOS `Info.plist`), serta sinkronisasi `README.md`, `docs/USER_GUIDE.md`, dan `docs/PROGRESS.md`.
 
 ---
 

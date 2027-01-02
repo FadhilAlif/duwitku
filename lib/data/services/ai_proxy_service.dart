@@ -1,3 +1,4 @@
+import 'package:duwitku/domain/models/ai_chat_models.dart';
 import 'package:duwitku/domain/models/receipt_item.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -26,6 +27,33 @@ class AiProxyService {
       body: {'transcript': transcript},
     );
     return _parseItems(data['items']);
+  }
+
+  Future<AiChatReply> sendChat({
+    required String message,
+    required List<Map<String, String>> history,
+    required AiPersona persona,
+    String? financialContext,
+  }) async {
+    final context = financialContext?.trim();
+    final data = await _invokeFunction(
+      'ai-chat',
+      body: {
+        'message': message,
+        'history': history,
+        'persona': persona.apiValue,
+        if (context != null && context.isNotEmpty) 'financial_context': context,
+      },
+    );
+
+    final rawReply = data['reply'];
+    final reply = rawReply is String && rawReply.trim().isNotEmpty
+        ? rawReply.trim()
+        : 'Maaf, saya belum bisa memproses pesan tersebut.';
+    return AiChatReply(
+      reply: reply,
+      suggestedItems: _parseItems(data['suggested_items']),
+    );
   }
 
   Future<Map<String, dynamic>> _invokeFunction(

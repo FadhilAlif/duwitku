@@ -23,264 +23,114 @@ Duwitku is a comprehensive personal finance management application built with **
   <img src="assets/screenshots/export.jpg" width="200" alt="Export Data">
 </div>
 
-## ✨ Key Features
+## ✨ Key Features (v4.0)
 
-- **📊 Smart Dashboard**: Get a quick overview of your total assets, recent transactions, and budget status with smooth loading animations (Skeletonizer).
-- **💼 Multi-Wallet Management**: Create and manage multiple wallets (e.g., Cash, Bank, E-wallet) with separate balances and transaction tracking. Toggle balance visibility for privacy.
-- **💸 Transaction Management**: Record income and expenses with detailed categories. Support for time selection, wallet assignment, and multiple input methods.
-- **🧾 Receipt Scanning**: Scan physical receipts using the camera with advanced lifecycle management and error handling. Automatically process images with AI for transaction extraction.
-- **🎤 Voice Input**: Log transactions naturally using speech recognition. Just speak your transaction details, and AI will automatically categorize and parse the information.
-- **💰 Budget Planning**: Set monthly budgets for different categories with progress tracking and days remaining indicators.
-- **📈 Visual Analytics**: Comprehensive analytics dashboard with interactive charts using `fl_chart`. View spending patterns, category breakdowns, and month-over-month comparisons.
-- **🏦 Finance Hub**: Centralized hub with tab navigation for analytics, budgets, and wallet management - all in one place.
-- **🤖 AI Assistant**: Integrated Chat Prompt feature powered by Google Gemini AI to assist with financial queries, transaction categorization, and wallet categorization.
-- **☁️ Cloud Sync**: Real-time data synchronization and secure storage using **Supabase** with Row Level Security.
-- **🔐 Secure Authentication**: Support for Email/Password login and Google Sign-In with phone number verification.
-- **📤 Data Export**: Export your financial reports to **CSV** and **PDF** formats using SharePlus for external analysis.
-- **🎨 Modern UI**: Beautiful design with **Flex Color Scheme**, supporting adaptive light and dark modes with Material 3.
+- **📊 Smart Dashboard**: Overview of total active assets, monthly cashflow, 7-day activity chart, and recent transactions with Skeletonizer loading & balance visibility toggle.
+- **💼 Multi-Wallet & Transfers**: Manage Bank, Cash, E-Wallet, and Investment wallets, wallet groups, atomic **Transfer Dana** with notes, and dedicated **Transfer History** (`wallet_transfers`).
+- **💸 Transaction Management & Import CSV**: Record income/expenses with categories, server-filtered history, search & advanced filters, swipe edit/delete with rollback, and **Import CSV** (Duwitku & external formats).
+- **🧾 Receipt Scanning (AI OCR)**: Scan receipts via camera/gallery with safe OCR-before-upload flow and unified **Batch Review** screen.
+- **🎤 Voice Input (AI Speech)**: Record multiple transactions naturally in Bahasa Indonesia via `speech_to_text`.
+- **🤖 AI Financial Assistant (Audit, Roasting & BYOK)**: Interactive chat (`/chat_prompt`) with 3 personas (**Asisten**, **Audit**, **Roasting**), privacy-safe financial context injection, and support for **Duwitku Cloud Edge Functions** or **Bring Your Own Key (Gemini / Claude)** stored encrypted via `flutter_secure_storage`.
+- **💰 Budget Planning**: Monthly category budgets with inclusive date overlap, calendar-day remaining badge, gauge summary, and per-category progress bars.
+- **📈 Visual Analytics**: Modular analytics dashboard (`fl_chart`) with daily/weekly trends, donut category breakdown, top transactions, month-over-month comparison, and no-spend days.
+- **🔔 Custom Multi-Schedule Notifications**: Create multiple local reminders with custom title/message, time, repeating weekdays, per-schedule toggle, and local timezone support (`flutter_timezone`).
+- **🏦 Finance Hub**: Centralized hub with segmented pill tabs for **Analitik**, **Anggaran**, and **Dompet**.
+- **🔐 Secure Authentication & Onboarding**: Email/Password login, **Forgot Password** reset flow, Google Sign-In, WhatsApp Bot phone onboarding (`628...` normalization), and auth-scoped Riverpod state reset (`BR-16`).
+- **🎨 Design System v4 & Theme Switcher**: Finora × Olivo Deep Emerald palette, bundled `PlusJakartaSans` typography, persistent **Light / Dark / System** mode, and docked 5-slot navigation bar with centered `+`.
+- **📤 Data Export**: Export filtered transactions to **CSV** and **PDF** via `share_plus`.
+- **☁️ Cloud Sync**: Real-time Supabase subscriptions (zero polling), RLS isolation, and atomic PostgreSQL RPC balance mutations.
 
 ## 🛠 Tech Stack
 
-This project utilizes a robust and modern tech stack:
-
-- **Framework**: [Flutter](https://flutter.dev/) (Dart)
-- **Backend & Auth**: [Supabase](https://supabase.com/)
-- **State Management**: [Riverpod](https://riverpod.dev/) (with code generation)
-- **Routing**: [GoRouter](https://pub.dev/packages/go_router)
+- **Framework**: [Flutter](https://flutter.dev/) (Dart `^3.9.2`)
+- **Backend & Auth**: [Supabase](https://supabase.com/) (PostgreSQL + RLS + Realtime + Storage + Atomic RPC + Edge Functions Deno/TS)
+- **State Management & DI**: [Riverpod 3](https://riverpod.dev/) (`flutter_riverpod`)
+- **Routing**: [GoRouter v17](https://pub.dev/packages/go_router) (`StatefulShellRoute.indexedStack`)
 - **HTTP Client**: [Dio](https://pub.dev/packages/dio)
-- **UI Libraries**:
-  - `flex_color_scheme` for theming
-  - `google_nav_bar` for navigation
-  - `flutter_slidable` for list actions
-  - `skeletonizer` for loading states
-  - `fl_chart` for data visualization
-- **AI & Speech**:
-  - `google_generative_ai` for Gemini AI integration
-  - `speech_to_text` for voice input
-- **Utils**: `flutter_image_compress`, `image_cropper`, `intl`, `logger`, `share_plus`
+- **UI & Visualization**: `flex_color_scheme`, `fl_chart`, `flutter_slidable`, `skeletonizer`, `grouped_list`, `sign_in_button`, bundled `PlusJakartaSans`
+- **AI & Speech**: Supabase Edge Functions (Gemini 2.5 Flash), BYOK direct Gemini & Anthropic Claude APIs, `speech_to_text`
+- **Notifications, Storage & Files**: `flutter_local_notifications`, `flutter_timezone`, `timezone`, `flutter_secure_storage`, `shared_preferences`, `file_picker`, `camera`, `image_picker`, `flutter_image_compress`, `csv`, `pdf`, `share_plus`, `package_info_plus`
+- **Testing**: `flutter_test`, `mocktail`
 
-## 🏗️ System Architecture
+## 🏗️ System Architecture (v4.0)
 
-Duwitku implements a multi-platform ecosystem with seamless integration between mobile and messaging platforms:
+Duwitku implements a multi-platform ecosystem connecting the Flutter mobile app and **WhatsApp Bot (`duwitku-bot`)** through the same Supabase PostgreSQL backend:
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│                        User Interfaces                          │
-├─────────────────────────────────────────────────────────────────┤
-│  📱 Flutter MobileApp        │  💬 WhatsApp Bot (duwitku-bot) │
-│  - iOS & Android              │  - WAHA API Integration         │
-│  - Receipt Scanning           │  - Natural Language Input       │
-│  - Voice Input                │  - AI Auto-Categorization       │
-└────────────┬──────────────────┴────────────────┬────────────────┘
-             │                                   │
-             │         ┌─────────────────────────┘
-             │         │
-             ▼         ▼
-    ┌────────────────────────────────────┐
-    │      Supabase Backend (BaaS)       │
-    ├────────────────────────────────────┤
-    │  🗄️  PostgreSQL Database           │
-    │  🔐 Authentication & Authorization │
-    │  📦 Storage (Receipt Images)       │
-    │  🔄 Real-time Subscriptions        │
-    │  🛡️  Row Level Security (RLS)      │
-    └────────────┬───────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│                           User Interfaces                            │
+├──────────────────────────────────────────────────────────────────────┤
+│  📱 Flutter Mobile App (v4.0)      │  💬 WhatsApp Bot (duwitku-bot)  │
+│  - Layered + Feature-First         │  - WAHA API Integration         │
+│  - Scan Struk, Voice & Chat AI     │  - Natural Language Input       │
+│  - Optional BYOK (Gemini / Claude) │  - AI Auto-Categorization       │
+└────────────┬───────────────────────┴────────────────┬────────────────┘
+             │                                        │
+             ▼                                        ▼
+    ┌────────────────────────────────────────────────────────────┐
+    │                Supabase Backend (BaaS)                     │
+    ├────────────────────────────────────────────────────────────┤
+    │  🗄️  PostgreSQL + RLS + 5 Atomic Balance RPCs              │
+    │  🔐 Auth (Email/Password + Reset + Google OAuth)           │
+    │  📦 Storage (`duwitku-receipt`)                            │
+    │  🔄 Realtime Subscriptions                                 │
+    │  ⚡ Edge Functions (`analyze-receipt`, `analyze-voice`,    │
+    │     `ai-chat`) — keeps server `GEMINI_API_KEY` secret      │
+    └────────────┬───────────────────────────────────────────────┘
                  │
                  ▼
-    ┌────────────────────────────────────┐
-    │      External Services             │
-    ├────────────────────────────────────┤
-    │  🤖 Google Gemini AI               │
-    │     - Receipt OCR & Analysis       │
-    │     - Transaction Categorization   |
-    |     - Wallet Categorization        │
-    │  🔑 Google OAuth                   │
-    │     - Social Sign-In               │
-    └────────────────────────────────────┘
+    ┌────────────────────────────────────────────────────────────┐
+    │                    External Services                       │
+    ├────────────────────────────────────────────────────────────┤
+    │  🤖 Google Gemini AI (Server Edge Function & BYOK)         │
+    │  🧠 Anthropic Claude API (Optional BYOK in-app)            │
+    │  🔑 Google OAuth (Social Sign-In)                          │
+    └────────────────────────────────────────────────────────────┘
 ```
-
-### Architecture Layers
-
-**Presentation Layer** (`views/` & `widgets/`)
-
-- UI screens and reusable components
-- Responsive design with Material 3
-- Loading states with Skeletonizer
-
-**Business Logic Layer** (`presenters/` & `controllers/`)
-
-- ViewModels for UI logic separation
-- Camera controller for receipt scanning
-- Form validation and user interactions
-
-**State Management** (`providers/`)
-
-- Riverpod for dependency injection
-- Provider-based state management
-- Real-time data synchronization
-
-**Data Layer** (`repositories/` & `models/`)
-
-- Repository pattern for data access
-- Domain models for type safety
-- Supabase client integration
-
-**Service Layer** (`services/`)
-
-- Receipt scanning and OCR
-- AI-powered categorization
-- Image compression and storage
 
 ## 📂 Project Structure
 
-The codebase follows a maintainable and scalable layered architecture:
-
 ```text
-lib/
-├── controllers/    # Business logic and state management
-│   └── camera_controller.dart
-├── models/         # Data models and entities
-│   ├── budget.dart
-│   ├── category.dart
-│   ├── transaction.dart
-│   ├── transaction_filter_state.dart
-│   ├── user_profile.dart
-│   ├── wallet.dart
-│   ├── receipt_item.dart
-│   └── camera_model.dart
-├── presenters/     # UI Logic and ViewModels
-│   └── auth_presenter.dart
-├── providers/      # Riverpod providers for dependency injection
-│   ├── budget_provider.dart
-│   ├── category_provider.dart
-│   ├── transaction_provider.dart
-│   ├── profile_provider.dart
-│   ├── wallet_provider.dart
-│   ├── gemini_provider.dart
-│   └── ui_provider.dart
-├── repositories/   # Data access layer (Supabase integration)
-│   ├── budget_repository.dart
-│   ├── category_repository.dart
-│   ├── transaction_repository.dart
-│   ├── profile_repository.dart
-│   └── wallet_repository.dart
-├── services/       # External services (AI, Receipt, etc.)
-│   ├── receipt_service.dart
-│   └── gemini_service.dart
-├── utils/          # Helper functions and constants
-│   ├── router.dart
-│   ├── icon_helper.dart
-│   └── export_helper.dart
-├── views/          # UI Screens
-│   ├── auth/
-│   ├── home/
-│   ├── transaction/
-│   ├── budget/
-│   ├── analytics/
-│   ├── finance_hub/
-│   ├── wallet/
-│   ├── profile/
-│   ├── scan_struk/
-│   ├── voice_input/
-│   ├── input_phone/
-│   └── chat_prompt/
-└── widgets/        # Reusable UI components
-    └── app_logo.dart
+duwitku/
+├── supabase/
+│   ├── migrations/              # Baseline schema, wallet_transfers & 5 atomic RPCs
+│   └── functions/               # analyze-receipt, analyze-voice, ai-chat (+ _shared/)
+├── .github/workflows/ci.yml     # Automated flutter analyze & flutter test
+├── lib/
+│   ├── main.dart
+│   ├── core/                    # Config, auth-scoped providers, GoRouter, utils
+│   ├── domain/                  # Immutable models & pure Dart calculators/importers
+│   ├── data/                    # Repositories (DI) & services (AiProxy, AiChat, SecureStorage, Notifications, Prefs)
+│   └── ui/
+│       ├── core/                # Theme (AppTheme, DuwitkuColors, AppTypography, AppSpacing) & shared widgets
+│       └── features/            # auth, shell, home, transactions, finance_hub, analytics, budget, wallet, ai_input, profile
+└── test/                        # domain/, data/, models/, ui/
 ```
 
-## 🗄️ Database Schema
+## 🗄️ Database Schema (Actual + Additive v4)
 
-The application uses Supabase PostgreSQL with the following core tables:
+All tables enforce Row Level Security (RLS) scoped to `auth.uid()`:
 
-### `profiles`
+- **`profiles`**: `id (UUID PK -> auth.users)`, `email`, `display_name`, `phone_number` (`628...`), `default_wallet_id (UUID)`, `updated_at`
+- **`wallets`**: `id (UUID PK)`, `user_id`, `name`, `initial_balance (NUMERIC)`, `type ('bank' | 'cash' | 'e_wallet' | 'investment' | 'other')`, `is_active`, `created_at`
+- **`wallet_groups` & `wallet_group_members`**: grouping wallets for combined balance monitoring
+- **`categories`**: `id (BIGINT PK)`, `user_id (NULL for default)`, `name`, `type ('income' | 'expense')`, `icon_name`, `is_default`
+- **`transactions`**: `id (UUID PK)`, `user_id`, `category_id`, `wallet_id`, `amount (> 0)`, `transaction_date`, `type`, `description`, `source_type`, `receipt_image_url`
+- **`budgets`**: `id (BIGINT PK)`, `user_id`, `category_id`, `amount_limit (> 0)`, `start_date`, `end_date`
+- **`wallet_transfers` *(additive v4)***: `id (UUID PK)`, `user_id`, `from_wallet_id`, `to_wallet_id`, `amount (> 0)`, `note`, `created_at`
 
-```sql
-id                  UUID PRIMARY KEY
-email               TEXT UNIQUE
-full_name           TEXT
-phone_number        TEXT
-avatar_url          TEXT
-wallet_id           BIGINT REFERENCES wallets(id)
-created_at          TIMESTAMP
-updated_at          TIMESTAMP
-```
+**Atomic PostgreSQL RPCs** (`supabase/migrations/202612300003_atomic_rpcs.sql`):
+- `create_transaction_atomic`
+- `update_transaction_atomic`
+- `delete_transaction_atomic`
+- `create_transactions_batch_atomic`
+- `transfer_funds_atomic`
 
-### `wallets`
-
-```sql
-id                  BIGINT PRIMARY KEY
-user_id             UUID REFERENCES profiles(id)
-name                TEXT NOT NULL
-type                TEXT CHECK (type IN ('cash', 'bank', 'e-wallet', 'investment'))
-balance             NUMERIC DEFAULT 0
-icon                TEXT
-color               TEXT
-is_visible          BOOLEAN DEFAULT TRUE
-created_at          TIMESTAMP
-updated_at          TIMESTAMP
-```
-
-### `categories`
-
-```sql
-id              BIGINT PRIMARY KEY
-user_id         UUID REFERENCES profiles(id)
-name            TEXT NOT NULL
-type            TEXT CHECK (type IN ('income', 'expense'))
-icon            TEXT
-color           TEXT
-is_default      BOOLEAN DEFAULT FALSE
-created_at      TIMESTAMP
-```
-
-### `transactions`
-
-```sql
-id                  BIGINT PRIMARY KEY
-user_id             UUID REFERENCES profiles(id)
-category_id         BIGINT REFERENCES categories(id)
-wallet_id           BIGINT REFERENCES wallets(id)
-amount              NUMERIC NOT NULL
-type                TEXT CHECK (type IN ('income', 'expense'))
-description         TEXT
-transaction_date    TIMESTAMP NOT NULL
-receipt_url         TEXT
-source_type         TEXT CHECK (source_type IN ('app', 'whatsapp', 'receipt', 'voice'))
-created_at          TIMESTAMP
-updated_at          TIMESTAMP
-```
-
-### `budgets`
-
-```sql
-id              BIGINT PRIMARY KEY
-user_id         UUID REFERENCES profiles(id)
-category_id     BIGINT REFERENCES categories(id)
-amount          NUMERIC NOT NULL
-period_start    DATE NOT NULL
-period_end      DATE NOT NULL
-created_at      TIMESTAMP
-```
-
-**Security**: All tables implement Row Level Security (RLS) policies to ensure users can only access their own data.
+*(No DB balance trigger is installed so `duwitku-bot` never suffers double-deduction.)*
 
 ## 💬 WhatsApp Bot Integration
 
-Duwitku extends beyond the mobile app with a **WhatsApp Bot** powered by Gemini AI 2.5 Flash Model, allowing users to log transactions through natural conversation!
-
-### 🤖 [duwitku-bot](https://github.com/FadhilAlif/duwitku-bot)
-
-A complementary service that enables transaction logging via WhatsApp messaging:
-
-**Key Features:**
-
-- 📝 **Natural Language Processing**: Log expenses by simply chatting
-- 🤖 **AI Auto-Categorization**: Gemini AI automatically categorizes transactions and wallet
-- 💬 **Conversational Interface**: No need to remember specific formats
-- 🔄 **Real-time Sync**: Instantly syncs with your Duwitku mobile app
-- 📊 **Batch Entry**: Record multiple transactions in one WhatsApp Message
-
-**Example Usage:**
+Duwitku extends beyond mobile with **[duwitku-bot](https://github.com/FadhilAlif/duwitku-bot)** powered by WAHA, Hono.js, and Gemini AI 2.5 Flash:
 
 ```text
 User:
@@ -295,89 +145,60 @@ User: "duwitku Gajian 5000000"
 Bot: ✅ Income recorded: Rp 5,000,000
 ```
 
-**Tech Stack:**
-
-- [WAHA (WhatsApp HTTP API)](https://waha.devlike.pro/)
-- Hono.js for webhook handling
-- Google Gemini AI for intelligent categorization
-- Docker-ready deployment
-
-👉 **Learn more**: [github.com/FadhilAlif/duwitku-bot](https://github.com/FadhilAlif/duwitku-bot)
-
 ## 🔌 API Integrations
 
-### Supabase
-
-- **Authentication**: Email/Password & OAuth providers
-- **Database**: PostgreSQL with real-time subscriptions
-- **Storage**: Receipt image uploads with public URLs
-- **Functions**: Server-side logic execution
-
-### Google Gemini AI
-
-- **Receipt OCR**: Extract text and amounts from receipt images
-- **Smart Categorization**: Automatically categorize transactions based on descriptions
-- **Natural Language**: Parse conversational input in WhatsApp bot
-
-### Google Sign-In
-
-- **OAuth 2.0**: Seamless authentication
-- **Cross-platform**: Works on Android, iOS, and Web
+- **Supabase**: Auth, PostgreSQL + RLS, Realtime, Storage (`duwitku-receipt`), Atomic RPCs, and Edge Functions.
+- **Google Gemini AI**: Server-side via Supabase Edge Functions (`analyze-receipt`, `analyze-voice`, `ai-chat`) or optional client-side BYOK (encrypted locally via `flutter_secure_storage`).
+- **Anthropic Claude AI**: Optional client-side BYOK directly from the AI Financial Assistant screen (encrypted locally, never sent to Duwitku servers).
+- **Google Sign-In**: OAuth 2.0 social authentication.
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) (Version 3.9.2 or higher)
-- Supabase Project (for backend)
-- Google Cloud Console account (for OAuth)
-- Google AI Studio account (for Gemini API)
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (`^3.9.2`)
+- Supabase Project
+- Google Cloud Console OAuth Client ID (for Google Sign-In)
+- Google AI Studio API Key (for Supabase Edge Functions **or** in-app BYOK)
 
 ### Installation
 
-1. **Clone the repository**
+1. **Clone & install dependencies**
 
    ```bash
    git clone https://github.com/FadhilAlif/duwitku.git
    cd duwitku
-   ```
-
-2. **Install Dependencies**
-
-   ```bash
    flutter pub get
    ```
 
-3. **Environment Configuration** ⚠️ **IMPORTANT**
+2. **Client Environment Configuration** ⚠️ **IMPORTANT**
 
-   Create a `.env` file in the root directory by copying from the template:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   Then fill in your actual API keys and configuration:
+   Copy `.env.example` to `.env` (never commit `.env`):
 
    ```env
    SUPABASE_URL=your_supabase_project_url
    SUPABASE_ANON_KEY=your_supabase_anon_key
    GOOGLE_CLIENT_ID=your_google_oauth_client_id
-   GEMINI_API_KEY=your_gemini_api_key
    ```
 
-   **Where to get these keys:**
+   > `GEMINI_API_KEY` is **not** bundled in the mobile app (`BR-13`). Configure it as a Supabase Edge Function secret for server AI, or add your own Gemini/Claude key inside **Asisten AI → Pengaturan Provider (BYOK)**.
 
-   - **Supabase**: [Supabase Dashboard](https://app.supabase.com) → Your Project → Settings → API
-   - **Google Client ID**: [Google Cloud Console](https://console.cloud.google.com) → APIs & Services → Credentials
-   - **Gemini API**: [Google AI Studio](https://makersuite.google.com/app/apikey)
+3. **Database Migrations & Edge Functions**
 
-4. **Database Setup**
-
-   Run the SQL migrations in your Supabase project to create the required tables and enable Row Level Security (RLS) policies.
-
-5. **Run the App**
+   See [`supabase/README.md`](supabase/README.md) to run `supabase/migrations/` (`0001`–`0003`) and deploy the Edge Functions:
 
    ```bash
+   supabase secrets set GEMINI_API_KEY=your_gemini_api_key
+   supabase functions deploy analyze-receipt
+   supabase functions deploy analyze-voice
+   supabase functions deploy ai-chat
+   ```
+
+4. **Run & Verify**
+
+   ```bash
+   flutter analyze
+   flutter test
    flutter run
    ```
 
@@ -385,11 +206,17 @@ Bot: ✅ Income recorded: Rp 5,000,000
 
 ### Android
 
+Release builds automatically enable R8 minification & resource shrinking using `android/app/proguard-rules.pro`. To sign with a release keystore, create an uncommitted `android/key.properties` file (`keyAlias`, `keyPassword`, `storeFile`, `storePassword`); otherwise Gradle falls back to the debug key for local testing.
+
 ```bash
 flutter build apk --release
 # or
 flutter build appbundle --release
 ```
+
+### iOS
+
+Before an iOS release build, uncomment and fill `GIDClientID` and `CFBundleURLTypes` in `ios/Runner/Info.plist`.
 
 ## 📄 License
 

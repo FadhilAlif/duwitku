@@ -1,0 +1,449 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:duwitku/data/services/ai_key_storage_service.dart';
+import 'package:duwitku/data/services/ai_proxy_service.dart';
+import 'package:duwitku/domain/models/ai_chat_models.dart';
+import 'package:duwitku/domain/models/category.dart';
+import 'package:duwitku/domain/models/receipt_item.dart';
+import 'package:duwitku/domain/models/transaction.dart';
+import 'package:duwitku/domain/models/wallet.dart';
+
+/// Layanan terpadu Asisten Keuangan AI yang mengarahkan permintaan ke
+/// Supabase Edge Function (`ai-chat`) atau BYOK langsung ke Gemini / Claude.
+class AiChatService {
+  AiChatService({
+    required AiProxyService aiProxyService,
+    required AiKeyStorage keyStorage,
+    Dio? dio,
+  }) : _aiProxyService = aiProxyService,
+       _keyStorage = keyStorage,
+       _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 20),
+               receiveTimeout: const Duration(seconds: 45),
+             ),
+           );
+
+  final AiProxyService _aiProxyService;
+  final AiKeyStorage _keyStorage;
+  final Dio _dio;
+
+  Future<AiChatReply> sendMessage({
+    required AiProviderConfig config,
+    required AiPersona persona,
+    required String message,
+    required List<AiChatMessage> history,
+    required String financialContext,
+    required List<Category> categories,
+    required List<Wallet> activeWallets,
+  }) async {
+    final trimmedHistory = history
+        .where((m) => !m.isError)
+        .toList()
+        .reversed
+        .take(10)
+        .toList()
+        .reversed
+        .toList();
+
+    return switch (config.provider) {
+      AiProviderType.duwitkuServer => _aiProxyService.sendChat(
+        message: message,
+        history: trimmedHistory.map((m) => m.toHistoryMap()).toList(),
+        persona: persona,
+        financialContext: financialContext,
+      ),
+      AiProviderType.byokGemini => _sendGeminiByok(
+        model: config.geminiModel,
+        persona: persona,
+        message: message,
+        history: trimmedHistory,
+        financialContext: financialContext,
+        categories: categories,
+        activeWallets: activeWallets,
+      ),
+      AiProviderType.byokClaude => _sendClaudeByok(
+        model: config.claudeModel,
+        persona: persona,
+        message: message,
+        history: trimmedHistory,
+        financialContext: financialContext,
+        categories: categories,
+        activeWallets: activeWallets,
+      ),
+    };
+  }
+
+  Future<AiChatReply> _sendGeminiByok({
+    required String model,
+    required AiPersona persona,
+    required String message,
+    required List<AiChatMessage> history,
+    required String financialContext,
+    required List<Category> categories,
+    required List<Wallet> activeWallets,
+  }) async {
+    final apiKey = await _keyStorage.readGeminiKey();
+    if (apiKey == null || apiKey.isEmpty) {
+      throw Exception(
+        'API key Gemini belum diatur. Buka pengaturan AI untuk menambahkan key.',
+      );
+    }
+
+    final systemPrompt = _buildSystemPrompt(
+      persona: persona,
+      financialContext: financialContext,
+      categories: categories,
+      activeWallets: activeWallets,
+    );
+    final historyJson = jsonEncode(
+      history.map((m) => m.toHistoryMap()).toList(),
+    );
+    final endpoint =
+        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent';
+
+    final responseSchema = {
+      'type': 'OBJECT',
+      'properties': {
+        'reply': {'type': 'STRING'},
+        'suggested_items': {
+          'type': 'ARRAY',
+          'items': {
+            'type': 'OBJECT',
+            'properties': {
+              'description': {'type': 'STRING'},
+              'amount': {'type': 'NUMBER'},
+              'type': {
+                'type': 'STRING',
+                'enum': ['expense', 'income'],
+              },
+              'category_id': {'type': 'INTEGER', 'nullable': true},
+              'wallet_id': {'type': 'STRING', 'nullable': true},
+            },
+            'required': ['description', 'amount', 'type'],
+          },
+        },
+      },
+      'required': ['reply', 'suggested_items'],
+    };
+
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        endpoint,
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+        ),
+        data: {
+          'contents': [
+            {
+              'parts': [
+                {
+                  'text':
+                      '$systemPrompt\n\nRiwayat percakapan singkat: $historyJson\n\nPesan pengguna terbaru: "$message"',
+                },
+              ],
+            },
+          ],
+          'generationConfig': {
+            'temperature': _temperatureForPersona(persona),
+            'responseMimeType': 'application/json',
+            'responseSchema': responseSchema,
+          },
+        },
+      );
+
+      final payload = response.data;
+      final candidates = payload?['candidates'];
+      String? rawText;
+      if (candidates is List && candidates.isNotEmpty) {
+        final firstCandidate = candidates.first;
+        if (firstCandidate is Map) {
+          final content = firstCandidate['content'];
+          if (content is Map) {
+            final parts = content['parts'];
+            if (parts is List && parts.isNotEmpty && parts.first is Map) {
+              rawText = (parts.first as Map)['text'] as String?;
+            }
+          }
+        }
+      }
+
+      if (rawText == null || rawText.trim().isEmpty) {
+        throw Exception(
+          'Gemini tidak mengembalikan respons yang dapat dibaca.',
+        );
+      }
+
+      return parseStructuredReply(
+        rawText,
+        validCategoryIds: categories.map((c) => c.id).toSet(),
+        validWalletIds: activeWallets.map((w) => w.id).toSet(),
+      );
+    } on DioException catch (e) {
+      throw Exception(_mapDioError(e, providerLabel: 'Gemini'));
+    }
+  }
+
+  Future<AiChatReply> _sendClaudeByok({
+    required String model,
+    required AiPersona persona,
+    required String message,
+    required List<AiChatMessage> history,
+    required String financialContext,
+    required List<Category> categories,
+    required List<Wallet> activeWallets,
+  }) async {
+    final apiKey = await _keyStorage.readClaudeKey();
+    if (apiKey == null || apiKey.isEmpty) {
+      throw Exception(
+        'API key Claude belum diatur. Buka pengaturan AI untuk menambahkan key.',
+      );
+    }
+
+    final systemPrompt =
+        '${_buildSystemPrompt(persona: persona, financialContext: financialContext, categories: categories, activeWallets: activeWallets)}\n\nBalas HANYA dalam JSON valid tanpa teks tambahan dengan format:\n{"reply":"...","suggested_items":[{"description":"...","amount":0,"type":"expense","category_id":null,"wallet_id":null}]}';
+
+    final messages = _buildClaudeMessages(history, message);
+
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        'https://api.anthropic.com/v1/messages',
+        options: Options(
+          headers: {
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'content-type': 'application/json',
+          },
+        ),
+        data: {
+          'model': model,
+          'max_tokens': 1024,
+          'temperature': _temperatureForPersona(persona),
+          'system': systemPrompt,
+          'messages': messages,
+        },
+      );
+
+      final content = response.data?['content'];
+      String? rawText;
+      if (content is List) {
+        for (final block in content) {
+          if (block is Map &&
+              block['type'] == 'text' &&
+              block['text'] is String) {
+            rawText = block['text'] as String;
+            break;
+          }
+        }
+      }
+
+      if (rawText == null || rawText.trim().isEmpty) {
+        throw Exception(
+          'Claude tidak mengembalikan respons yang dapat dibaca.',
+        );
+      }
+
+      return parseStructuredReply(
+        rawText,
+        validCategoryIds: categories.map((c) => c.id).toSet(),
+        validWalletIds: activeWallets.map((w) => w.id).toSet(),
+      );
+    } on DioException catch (e) {
+      throw Exception(_mapDioError(e, providerLabel: 'Claude'));
+    }
+  }
+
+  /// Menyusun array pesan alternating user/assistant yang valid untuk API Anthropic.
+  List<Map<String, String>> _buildClaudeMessages(
+    List<AiChatMessage> history,
+    String latestMessage,
+  ) {
+    final normalized = <Map<String, String>>[];
+    for (final item in history) {
+      final role = item.role == AiMessageRole.user ? 'user' : 'assistant';
+      final content = item.text.trim();
+      if (content.isEmpty) continue;
+      if (normalized.isEmpty && role != 'user') continue;
+      if (normalized.isNotEmpty && normalized.last['role'] == role) {
+        normalized[normalized.length - 1] = {
+          'role': role,
+          'content': '${normalized.last['content']}\n$content',
+        };
+      } else {
+        normalized.add({'role': role, 'content': content});
+      }
+    }
+
+    if (normalized.isNotEmpty && normalized.last['role'] == 'user') {
+      normalized[normalized.length - 1] = {
+        'role': 'user',
+        'content': '${normalized.last['content']}\n$latestMessage',
+      };
+    } else {
+      normalized.add({'role': 'user', 'content': latestMessage});
+    }
+    return normalized;
+  }
+
+  /// Mem-parsing respons JSON terstruktur AI beserta sanitasi `BR-02` & fallback teks.
+  static AiChatReply parseStructuredReply(
+    String rawText, {
+    required Set<int> validCategoryIds,
+    required Set<String> validWalletIds,
+  }) {
+    final trimmed = rawText.trim();
+    if (trimmed.isEmpty) {
+      return const AiChatReply(
+        reply: 'Maaf, AI tidak mengembalikan jawaban.',
+        suggestedItems: [],
+      );
+    }
+
+    final cleaned = _stripMarkdownFences(trimmed);
+    try {
+      final decoded = jsonDecode(cleaned);
+      if (decoded is Map) {
+        final rawReply = decoded['reply'];
+        final reply = rawReply is String && rawReply.trim().isNotEmpty
+            ? rawReply.trim()
+            : trimmed;
+        final rawItems = decoded['suggested_items'];
+        final items = _normalizeSuggestedItems(
+          rawItems,
+          validCategoryIds: validCategoryIds,
+          validWalletIds: validWalletIds,
+        );
+        return AiChatReply(reply: reply, suggestedItems: items);
+      }
+    } catch (_) {
+      // Fallback aman ke teks polos apabila provider mengembalikan non-JSON.
+    }
+
+    return AiChatReply(reply: trimmed, suggestedItems: const []);
+  }
+
+  static String _stripMarkdownFences(String text) {
+    final fenceMatch = RegExp(
+      r'^```(?:json)?\s*([\s\S]*?)\s*```$',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (fenceMatch != null) {
+      return fenceMatch.group(1)?.trim() ?? text;
+    }
+    return text;
+  }
+
+  static List<ReceiptItem> _normalizeSuggestedItems(
+    dynamic rawItems, {
+    required Set<int> validCategoryIds,
+    required Set<String> validWalletIds,
+  }) {
+    if (rawItems is! List) return const [];
+    final items = <ReceiptItem>[];
+
+    for (final raw in rawItems) {
+      if (raw is! Map) continue;
+      final description = (raw['description']?.toString() ?? '').trim();
+      final amountNum = raw['amount'] is num
+          ? raw['amount'] as num
+          : num.tryParse(raw['amount']?.toString() ?? '');
+      if (description.isEmpty || amountNum == null || amountNum <= 0) continue;
+
+      final type = raw['type']?.toString() == 'income'
+          ? TransactionType.income
+          : TransactionType.expense;
+
+      final rawCatId = raw['category_id'] is int
+          ? raw['category_id'] as int
+          : int.tryParse(raw['category_id']?.toString() ?? '');
+      final categoryId = rawCatId != null && validCategoryIds.contains(rawCatId)
+          ? rawCatId
+          : null;
+
+      final rawWalletId = raw['wallet_id']?.toString().trim();
+      final walletId =
+          rawWalletId != null &&
+              rawWalletId.isNotEmpty &&
+              validWalletIds.contains(rawWalletId)
+          ? rawWalletId
+          : null;
+
+      items.add(
+        ReceiptItem(
+          description: description,
+          amount: amountNum.toDouble(),
+          type: type,
+          categoryId: categoryId,
+          walletId: walletId,
+        ),
+      );
+    }
+
+    return items;
+  }
+
+  static String _buildSystemPrompt({
+    required AiPersona persona,
+    required String financialContext,
+    required List<Category> categories,
+    required List<Wallet> activeWallets,
+  }) {
+    final instruction = switch (persona) {
+      AiPersona.assistant =>
+        'Kamu adalah asisten keuangan pribadi bernama Duwitku AI. Jawablah secara singkat, ramah, dan membantu dalam Bahasa Indonesia berdasarkan ringkasan data keuangan pengguna (bila tersedia).',
+      AiPersona.audit =>
+        'Kamu adalah auditor keuangan pribadi profesional berbahasa Indonesia. Berikan audit yang tajam berbasis angka nyata dari ringkasan keuangan pengguna: sorot arus kas bersih, rasio tabungan, pos pengeluaran terbesar, status anggaran (aman/waspada/melebihi batas), lalu berikan 3 langkah penghematan konkret yang realistis.',
+      AiPersona.roast =>
+        'Kamu adalah komentator keuangan jenaka bernama Duwitku AI yang melakukan "roasting" kebiasaan pengeluaran pengguna secara pedas namun tetap sopan, suportif, dan bebas kata kasar/SARA. Rujuk langsung angka atau pos pengeluaran nyata dari ringkasan keuangan pengguna, lalu tutup dengan 1 saran praktis agar dompetnya lebih sehat.',
+    };
+
+    final contextSection = financialContext.trim().isNotEmpty
+        ? '\nRingkasan data keuangan pengguna:\n${financialContext.trim()}\n'
+        : '';
+
+    final categoriesJson = jsonEncode(
+      categories
+          .map((c) => {'id': c.id, 'name': c.name, 'type': c.type.name})
+          .toList(),
+    );
+    final walletsJson = jsonEncode(
+      activeWallets
+          .map((w) => {'id': w.id, 'name': w.name, 'type': w.type.name})
+          .toList(),
+    );
+
+    return '''$instruction
+Jika pesan pengguna menyebut transaksi pemasukan atau pengeluaran baru yang ingin dicatat, isi "suggested_items". Jika hanya bertanya/minta audit/roast/diskusi, isi "suggested_items" dengan [].
+$contextSection
+Daftar kategori tersedia: $categoriesJson
+Daftar dompet aktif tersedia: $walletsJson''';
+  }
+
+  static double _temperatureForPersona(AiPersona persona) => switch (persona) {
+    AiPersona.assistant => 0.3,
+    AiPersona.audit => 0.2,
+    AiPersona.roast => 0.75,
+  };
+
+  static String _mapDioError(DioException e, {required String providerLabel}) {
+    final status = e.response?.statusCode;
+    if (status == 401 || status == 403) {
+      return 'API key $providerLabel tidak valid atau tidak memiliki izin.';
+    }
+    if (status == 429) {
+      return 'Batas kuota atau rate limit $providerLabel tercapai. Coba lagi nanti.';
+    }
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.receiveTimeout ||
+        e.type == DioExceptionType.connectionError) {
+      return 'Tidak dapat terhubung ke $providerLabel. Periksa koneksi internet Anda.';
+    }
+    return 'Gagal memproses respons dari $providerLabel (kode ${status ?? 'jaringan'}).';
+  }
+}

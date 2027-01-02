@@ -115,6 +115,17 @@ class MainShellScreen extends StatelessWidget {
                     context.push('/transfer');
                   },
                 ),
+                const SizedBox(height: AppSpacing.sm),
+                _QuickAddOptionTile(
+                  icon: Icons.auto_awesome_rounded,
+                  accent: colors.categoryColor(0),
+                  title: 'Asisten & Audit AI',
+                  subtitle: 'Tanya, audit, roasting & catat via chat',
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    context.push('/chat_prompt');
+                  },
+                ),
               ],
             ),
           ),

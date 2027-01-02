@@ -23,9 +23,9 @@
 -keep class androidx.camera.** { *; }
 -dontwarn androidx.camera.**
 
-# Image Cropper
--keep class com.yalantis.ucrop.** { *; }
--dontwarn com.yalantis.ucrop.**
+# Local Notifications (flutter_local_notifications)
+-keep class com.dexterous.** { *; }
+-dontwarn com.dexterous.**
 
 # Dio
 -keep class io.grpc.** { *; }

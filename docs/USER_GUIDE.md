@@ -3,9 +3,9 @@
 
 | Metadata Dokumen | Nilai |
 |------------------|-------|
-| **Versi Panduan** | 1.0 (Baseline v3.0.0 + Catatan Fitur v4.0) |
-| **Versi Aplikasi** | `v3.0.0` (persiapan menuju `v4.0`) |
-| **Tanggal Terbit** | 2026-12-30 |
+| **Versi Panduan** | 2.0 (Duwitku v4.0.0) |
+| **Versi Aplikasi** | `v4.0.0` |
+| **Tanggal Terbit** | 2027-01-02 |
 | **Target Pengguna** | Pengguna Aplikasi Mobile (`ACT-01`) & Pengguna WhatsApp Bot (`ACT-02`) |
 | **Penulis / Pemilik** | Fadhil Alif |
 | **Status Dokumen** | Active |
@@ -17,30 +17,32 @@
 ### 1.1 Tentang Aplikasi
 **Duwitku** adalah aplikasi pengelola keuangan pribadi yang membantu Anda mencatat pemasukan dan pengeluaran dengan mudah, mengatur banyak dompet (bank, uang tunai, e-wallet, maupun investasi), merencanakan anggaran bulanan, serta memantau kebiasaan finansial melalui grafik yang mudah dipahami.
 
-Selain pencatatan manual, Duwitku dilengkapi fitur **Pindai Struk** (cukup foto struk belanja), **Input Suara** (sebutkan transaksi Anda dalam Bahasa Indonesia), dan integrasi **WhatsApp Bot (`duwitku-bot`)** agar Anda bisa mencatat pengeluaran hanya dengan mengirim pesan chat.
+Selain pencatatan manual, Duwitku dilengkapi fitur **Pindai Struk** (cukup foto struk belanja), **Input Suara** (sebutkan transaksi Anda dalam Bahasa Indonesia), **Asisten Keuangan AI** (obrolan santai, Audit keuangan, hingga *Roasting* pengeluaran dengan dukungan BYOK Gemini/Claude), **Pengingat Notifikasi Kustom**, **Import CSV**, serta integrasi **WhatsApp Bot (`duwitku-bot`)**.
 
 ### 1.2 Peran Pengguna & Hak Akses
 | Peran Pengguna | Cara Menggunakan | Fitur yang Dapat Diakses |
 |----------------|------------------|--------------------------|
-| **Pengguna Aplikasi Mobile (`ACT-01`)** | Melalui aplikasi Android / iOS | Masuk/Daftar akun, Beranda, Transaksi, Export CSV/PDF, Multi-Dompet, Transfer, Grup Dompet, Anggaran, Analitik, Pindai Struk, Input Suara, AI Chat *(v4)*, Profil & Kategori |
+| **Pengguna Aplikasi Mobile (`ACT-01`)** | Melalui aplikasi Android / iOS | Masuk/Daftar & Lupa Kata Sandi, Beranda, Transaksi, Import CSV, Export CSV/PDF, Multi-Dompet, Transfer & Riwayat Transfer, Grup Dompet, Anggaran, Analitik, Pindai Struk, Input Suara, Asisten AI (Audit/Roasting/BYOK), Pengingat Kustom, Profil & Tema |
 | **Pengguna WhatsApp Bot (`ACT-02`)** | Melalui chat WhatsApp setelah nomor terhubung | Mencatat pemasukan & pengeluaran dengan kalimat santai yang otomatis masuk ke aplikasi Duwitku |
 
 ### 1.3 Prasyarat Perangkat & Akses
-- **Perangkat**: Ponsel Android atau iOS.
+- **Perangkat**: Ponsel Android (API 23+) atau iOS.
 - **Koneksi Internet**: Diperlukan untuk masuk, menyimpan, menyinkronkan data lintas perangkat, dan menggunakan fitur AI.
 - **Izin Perangkat**:
   - **Kamera & Galeri** — untuk fitur **Pindai Struk**.
   - **Mikrofon & Pengenalan Suara** — untuk fitur **Input Suara**.
+  - **Notifikasi** — untuk fitur **Pengingat Kustom**.
 
 ---
 
 ## 2. Memulai Penggunaan (Getting Started)
 
-### 2.1 Mendaftar & Masuk ke Akun
+### 2.1 Mendaftar, Masuk & Lupa Kata Sandi
 1. Buka aplikasi **Duwitku** di ponsel Anda.
 2. Pada halaman **Masuk**, pilih salah satu metode:
    - **Email & Kata Sandi**: Masukkan email aktif dan kata sandi (minimal 6 karakter), lalu tekan **Masuk**. Jika belum punya akun, tekan **Daftar Sekarang**, lengkapi email, kata sandi, dan konfirmasi kata sandi, lalu periksa email Anda untuk verifikasi.
    - **Masuk dengan Google**: Tekan tombol **Google** dan pilih akun Google Anda.
+   - **Lupa Kata Sandi**: Tekan **Lupa kata sandi?** di halaman Masuk, masukkan email terdaftar Anda, lalu tekan tombol kirim tautan reset dan ikuti instruksi di email Anda.
 3. Jika Anda baru pertama kali masuk, aplikasi akan menampilkan halaman **Hubungkan WhatsApp**:
    - Masukkan nomor WhatsApp aktif Anda (contoh: `081234567890`). Aplikasi otomatis mengubahnya menjadi format internasional (`6281234567890`).
    - Tekan **Simpan & Lanjutkan** (atau tekan **Lewati untuk sekarang** jika ingin mengisinya nanti di menu Profil).
@@ -53,11 +55,11 @@ Selain pencatatan manual, Duwitku dilengkapi fitur **Pindai Struk** (cukup foto 
 
 | Area Layar | Lokasi | Fungsi Utama |
 |------------|--------|--------------|
-| **Beranda** | Tab ke-1 (kiri) | Ringkasan total aset, pengeluaran, pemasukan, grafik 7 hari terakhir, dan transaksi terkini |
-| **Transaksi** | Tab ke-2 | Seluruh riwayat transaksi, pencarian kata kunci, filter lanjutan, ubah/hapus, dan export CSV/PDF |
+| **Beranda** | Tab ke-1 (kiri) | Ringkasan total aset, pengeluaran, pemasukan, grafik 7 hari terakhir, tombol cepat **Asisten AI**, dan transaksi terkini |
+| **Transaksi** | Tab ke-2 | Seluruh riwayat transaksi, pencarian, filter lanjutan, ubah/hapus, **Import CSV**, dan export CSV/PDF |
 | **Keuangan** | Tab ke-3 | Pusat keuangan berisi 3 sub-tab: **Analitik**, **Anggaran**, dan **Dompet** |
-| **Profil** | Tab ke-4 (kanan) | Pengaturan akun, nomor WhatsApp, dompet utama, kelola kategori, tema *(v4)*, dan keluar |
-| **Tombol Tambah (`+`)** | Tengah bawah | Membuka pilihan cepat: **Buat Transaksi**, **Pindai Struk**, **Input Suara**, dan **Chat AI** *(v4)* |
+| **Profil** | Tab ke-4 (kanan) | Pengaturan akun, nomor WhatsApp, dompet utama, kelola kategori, **Pengingat Kustom**, **Import CSV**, **Tema**, versi aplikasi dinamis, dan keluar |
+| **Tombol Tambah (`+`)** | Tengah bawah | Membuka pilihan cepat: **Catat Manual**, **Pindai Struk (AI)**, **Input Suara (AI)**, **Transfer Dompet**, dan **Asisten & Audit AI** |
 
 ---
 
@@ -72,12 +74,13 @@ Selain pencatatan manual, Duwitku dilengkapi fitur **Pindai Struk** (cukup foto 
 2. Gunakan tanda panah kiri (`<`) dan kanan (`>`) di atas kartu hijau untuk berpindah bulan.
 3. Tekan ikon **mata** di pojok kanan atas kartu ringkasan untuk menyembunyikan atau menampilkan nominal saldo (`Rp ********`).
 4. Lihat perbandingan persentase pengeluaran dibanding bulan sebelumnya, grafik **Aktivitas 7 Hari Terakhir**, dan bagian **Transaksi Terkini**.
-5. Tekan **Lihat semua** untuk langsung menuju riwayat lengkap di tab **Transaksi**.
+5. Tekan ikon **bintang (`Asisten AI`)** di kanan atas untuk langsung berdiskusi atau mengaudit keuangan Anda.
+6. Tekan **Lihat semua** untuk langsung menuju riwayat lengkap di tab **Transaksi**.
 
 ### 3.2 Mencatat, Mengubah, dan Menghapus Transaksi Manual
 **Tujuan**: Mencatat pemasukan atau pengeluaran harian secara rapi ke dompet dan kategori yang tepat.
 
-1. Tekan tombol **`+`** di bagian tengah bawah, lalu pilih **Buat Transaksi**.
+1. Tekan tombol **`+`** di bagian tengah bawah, lalu pilih **Catat Manual**.
 2. Pilih tipe transaksi: **Pengeluaran** atau **Pemasukan**.
 3. Masukkan **Nominal** (harus lebih besar dari `0`).
 4. Pilih **Dompet** (secara otomatis memilih dompet utama Anda bila sudah diatur).
@@ -89,104 +92,93 @@ Selain pencatatan manual, Duwitku dilengkapi fitur **Pindai Struk** (cukup foto 
 
 > **Catatan**: Jika Anda mengganti tipe transaksi (*Pengeluaran ↔ Pemasukan*) saat mengubah transaksi, pastikan memilih ulang kategori yang sesuai dengan tipe baru.
 
-### 3.3 Mencari, Memfilter, dan Mengekspor Laporan (CSV & PDF)
-**Tujuan**: Menemukan transaksi tertentu dengan cepat dan mengunduh laporan siap arsip atau cetak.
+### 3.3 Mencari, Memfilter, Mengimpor CSV, dan Mengekspor Laporan
+**Tujuan**: Menemukan transaksi tertentu, memindahkan data dari aplikasi lain, dan mengunduh laporan siap arsip.
 
 ![Daftar Transaksi](../assets/screenshots/transaction.jpg)
 ![Filter Transaksi](../assets/screenshots/filter.jpg)
 ![Contoh Export Laporan](../assets/screenshots/export.jpg)
 
 1. Buka tab **Transaksi**.
-2. **Pencarian cepat**: Ketik nama deskripsi atau kategori pada kotak **Cari transaksi...** (tidak membedakan huruf besar/kecil).
-3. **Filter lanjutan**: Tekan ikon **filter** di sebelah kanan kolom pencarian untuk menyaring berdasarkan:
-   - Rentang tanggal
-   - Tipe transaksi (*Pemasukan* / *Pengeluaran*)
-   - Satu atau beberapa kategori
-   - Rentang nominal (*slider*)
-   Tekan **Terapkan Filter** untuk melihat hasil, atau **Reset** untuk mengembalikan ke tampilan awal.
-4. **Export laporan**: Tekan ikon **unduh** di pojok kanan atas, lalu pilih **Export CSV** (untuk Excel / Google Sheets) atau **Export PDF** (laporan berformat ringkasan & tabel rapi). File hanya berisi transaksi yang sesuai filter aktif saat ini dan langsung membuka menu **Bagikan / Simpan**.
+2. **Pencarian cepat**: Ketik nama deskripsi atau kategori pada kotak **Cari transaksi...**.
+3. **Filter lanjutan**: Tekan ikon **filter** untuk menyaring rentang tanggal, tipe transaksi, kategori, dan rentang nominal. Tekan **Terapkan Filter** atau **Reset**.
+4. **Export laporan**: Tekan ikon **unduh** di pojok kanan atas, lalu pilih **Export CSV** atau **Export PDF** (hanya memproses transaksi sesuai filter aktif).
+5. **Import CSV** *(pindah data dari Excel / aplikasi keuangan lain)*:
+   - Buka **Transaksi → ikon Import** (atau **Profil → Import CSV**).
+   - Pilih **Pilih File .CSV** atau **Tempel Teks** CSV Anda (mendukung pemisah `,`, `;`, maupun tab).
+   - Tentukan **Dompet Default** serta kategori default, atau buka **Sesuaikan Pemetaan Kolom** bila nama kolom berbeda.
+   - Periksa ringkasan baris valid & dilewati beserta pratinjau transaksi, lalu tekan **Import Transaksi**.
 
 ### 3.4 Mencatat Cepat dengan Pindai Struk (Kamera / Galeri)
-**Tujuan**: Membaca item belanja secara otomatis dari foto struk fisik.
-
-1. Tekan tombol **`+`** → pilih **Pindai Struk**.
-2. Izinkan akses kamera saat pertama kali digunakan (atau tekan ikon **galeri** untuk memilih foto struk yang sudah ada).
-3. Arahkan kamera agar teks & total harga pada struk terlihat jelas dan cukup cahaya, lalu tekan tombol potret.
-4. Pada layar **Pratinjau**, periksa hasil foto (tekan **Ambil Ulang** jika buram, atau **Gunakan Foto** untuk mulai membaca struk).
-5. Tunggu proses analisis AI selesai. Pada layar **Review Transaksi**:
-   - Periksa deskripsi, nominal, tipe, dan kategori tiap item.
-   - Tambah/hapus baris item bila diperlukan.
-   - Pilih **Dompet**, **Tanggal**, dan **Waktu**.
-6. Tekan ikon **simpan (centang)** di kanan atas untuk menyimpan seluruh item sekaligus.
+1. Tekan tombol **`+`** → pilih **Pindai Struk (AI)**.
+2. Izinkan akses kamera saat pertama kali digunakan (atau tekan ikon **galeri** untuk memilih foto struk).
+3. Potret struk dengan pencahayaan cukup, periksa pada layar **Pratinjau**, lalu tekan **Gunakan Foto**.
+4. Tunggu analisis AI selesai, periksa tiap item pada layar **Batch Review**, pilih dompet & waktu, lalu tekan **Simpan**.
 
 ### 3.5 Mencatat Cepat dengan Input Suara
-**Tujuan**: Mencatat satu atau beberapa transaksi cukup dengan berbicara.
+1. Tekan tombol **`+`** → pilih **Input Suara (AI)**.
+2. Tekan ikon **mikrofon** dan ucapkan transaksi secara natural (misal: *"Beli nasi goreng dua puluh lima ribu pakai GoPay"*).
+3. Tekan **stop**, lalu tekan **Proses Transaksi**.
+4. Periksa seluruh item di layar **Batch Review**, lalu tekan **Simpan**.
 
-1. Tekan tombol **`+`** → pilih **Input Suara**.
-2. Tekan tombol **mikrofon** dan sebutkan transaksi secara jelas dalam Bahasa Indonesia.
-   - Contoh: *"Beli nasi goreng dua puluh lima ribu dan es teh lima ribu pakai GoPay"*.
-3. Tekan tombol **stop** bila sudah selesai (teks hasil tangkapan akan tampil di layar).
-4. Tekan **Proses Transaksi** agar AI mengelompokkan item, nominal, kategori, dan dompet.
-5. Periksa seluruh item di layar **Review**, lalu tekan **Simpan** untuk mencatat semuanya.
+### 3.6 Asisten Keuangan AI (Chat, Audit, Roasting & BYOK)
+**Tujuan**: Mencatat transaksi dari obrolan, meminta audit mendalam atas arus kas/anggaran, atau mendapatkan *roasting* santai agar lebih disiplin finansial.
 
-### 3.6 Mengelola Multi-Dompet, Transfer Dana & Grup Dompet
-**Tujuan**: Memisahkan saldo rekening bank, uang tunai, e-wallet, dan investasi agar selalu sesuai kondisi nyata.
+1. Buka melalui tombol **`+` → Asisten & Audit AI** atau ikon bintang di pojok kanan atas **Beranda**.
+2. Pilih mode persona di bagian atas layar:
+   - **Asisten**: Ramah dan ringkas untuk tanya jawab & mencatat transaksi via chat.
+   - **Audit**: Analisis tajam berbasis angka (arus kas bersih, rasio tabungan, pos terbesar, status anggaran, & 3 langkah hemat).
+   - **Roasting**: Sindiran jenaka namun sopan atas kebiasaan belanja Anda.
+3. Anda dapat langsung mengetuk salah satu pertanyaan pemula atau mengetik pesan sendiri.
+4. Jika pesan Anda mengandung transaksi baru, AI akan menampilkan tombol **Review & Simpan** untuk langsung masuk ke layar **Batch Review**.
+5. **Menggunakan API Key Pribadi (BYOK Gemini / Claude)**:
+   - Tekan ikon **pengaturan** di pojok kanan atas Asisten AI.
+   - Pilih **Duwitku Cloud (Gemini)**, **Gemini (BYOK)**, atau **Claude (BYOK)**.
+   - Masukkan API key pribadi Anda, pilih model yang diinginkan, lalu tekan **Simpan Key**. Key disimpan terenkripsi langsung di perangkat (*Keystore/Keychain*) dan tidak pernah dikirim ke server Duwitku.
+   - Gunakan sakelar **Sertakan Ringkasan Keuangan Saya** untuk mengatur apakah AI boleh membaca ringkasan aset/arus kas/anggaran & 15 transaksi terbaru (tanpa email atau nomor WA).
 
+### 3.7 Mengelola Multi-Dompet, Transfer Dana, Riwayat Transfer & Grup Dompet
 ![Multi-Wallet Duwitku](../assets/screenshots/multi-wallet.jpg)
 
 1. Buka tab **Keuangan** → sub-tab **Dompet**.
-2. **Menambah / Mengubah Dompet**: Tekan **Tambah Dompet Baru**, isi nama (misal: *BCA*, *Cash*, *GoPay*), pilih tipe, dan masukkan saldo awal. Geser kartu dompet ke kanan/kiri untuk mengubah atau menghapus.
-3. **Melihat Detail Dompet**: Ketuk kartu dompet untuk melihat riwayat transaksi khusus dompet tersebut dan tombol export.
-4. **Transfer Dana Antar Dompet**: Pastikan Anda memiliki minimal 2 dompet aktif, lalu tekan tombol **Transfer**:
-   - Pilih **Dari Dompet** dan **Ke Dompet** (tidak boleh sama).
-   - Gunakan tombol panah tukar untuk membalik urutan dengan cepat.
-   - Isi nominal (tidak boleh melebihi saldo dompet asal) dan catatan *(tersimpan di riwayat transfer pada v4)*.
-   - Tekan tombol transfer untuk memindahkan saldo secara aman.
-5. **Grup Dompet**: Tekan **Grup Dompet** untuk membuat kelompok (misal: *Dana Darurat* atau *Operasional Harian*) dan memantau jumlah gabungan saldo dari beberapa dompet sekaligus.
+2. **Tambah / Ubah Dompet**: Tekan **Tambah Dompet Baru**, isi nama, tipe, dan saldo awal. Geser kartu dompet ke kanan/kiri untuk mengubah atau menghapus.
+3. **Transfer Dana Antar Dompet**: Tekan **Transfer**, pilih dompet asal & tujuan (tidak boleh sama), isi nominal & catatan opsional, lalu konfirmasi transfer atomik.
+4. **Riwayat Transfer**: Tekan tombol **Riwayat** di kartu dompet atau AppBar Transfer untuk melihat daftar seluruh perpindahan saldo antar dompet.
+5. **Grup Dompet**: Tekan **Grup Dompet** untuk memantau jumlah saldo gabungan dari beberapa dompet sekaligus.
 
-### 3.7 Merencanakan Anggaran Bulanan (Budgeting)
-**Tujuan**: Membatasi pengeluaran per kategori tiap bulan agar tidak melebihi rencana.
-
+### 3.8 Merencanakan Anggaran Bulanan (Budgeting)
 ![Budget Planning Duwitku](../assets/screenshots/budget.jpg)
 
 1. Buka tab **Keuangan** → sub-tab **Anggaran**.
-2. Pilih bulan menggunakan panah kiri/kanan. Untuk bulan berjalan, badge di atas menunjukkan sisa hari bulan ini (berwarna merah saat tersisa ≤ 5 hari).
-3. Tekan tombol tambah anggaran, pilih **Kategori Pengeluaran**, isi **Batas Nominal** (> `0`), lalu simpan.
-4. Pantau kartu ringkasan total anggaran (*gauge*) serta bar progres masing-masing kategori untuk melihat mana yang masih aman atau mendekati batas.
+2. Pilih bulan dengan panah kiri/kanan. Badge sisa hari bulan berjalan dihitung berdasarkan tanggal kalender lokal.
+3. Tambah anggaran baru untuk kategori pengeluaran (> `0`) dan pantau status **Aman**, **Waspada**, atau **Melebihi Batas**.
 
-### 3.8 Membaca Analitik Keuangan
-**Tujuan**: Mengenali tren pengeluaran dan menemukan peluang berhemat.
-
+### 3.9 Membaca Analitik Keuangan
 ![Grafik Analitik Duwitku](../assets/screenshots/chart.jpg)
 
 1. Buka tab **Keuangan** → sub-tab **Analitik**.
-2. Pilih bulan dan pilih tampilan **Harian** atau **Mingguan**.
-3. Jelajahi informasi yang tersedia:
-   - Ringkasan total pengeluaran dan pemasukan bulan terpilih.
-   - Grafik batang perbandingan masuk vs keluar.
-   - Diagram donut proporsi per kategori.
-   - Daftar transaksi terbesar, rata-rata harian, perbandingan dengan bulan lalu, dan jumlah hari tanpa pengeluaran (*no-spend days*).
+2. Pilih bulan dan tampilan **Harian** atau **Mingguan** untuk meninjau arus kas, grafik perbandingan, diagram donut kategori, transaksi terbesar, rata-rata harian, dan *no-spend days*.
 
-### 3.9 Mengelola Profil, Kategori Kustom & Integrasi WhatsApp Bot
-**Tujuan**: Mempersonalisasi akun, mengatur dompet utama, membuat kategori sendiri, dan menghubungkan `duwitku-bot`.
-
+### 3.10 Profil, Tema, Pengingat Notifikasi Kustom & WhatsApp Bot
 ![Halaman Profil Duwitku](../assets/screenshots/profile.jpg)
 ![Kelola Kategori Duwitku](../assets/screenshots/category.jpg)
 
 1. Buka tab **Profil**.
-2. **Informasi Pribadi**: Perbarui **Nama Lengkap**, **Nomor Telepon / WhatsApp** (otomatis disesuaikan untuk koneksi `duwitku-bot`), dan **Dompet Utama (Default)** yang akan otomatis terpilih saat menambah transaksi.
-3. **Kelola Kategori**: Tambah, ubah, atau hapus kategori kustom sesuai kebutuhan. Kategori bertanda **Kategori Bawaan** bersifat standar sistem sehingga tidak dapat diubah atau dihapus.
-4. **Tema & Notifikasi** *(target v4)*: Pilih mode tampilan **Terang / Gelap / Ikuti Sistem** dan atur pengingat pencatatan harian.
-5. **Cara Pakai WhatsApp Bot (`duwitku-bot`)**: Setelah nomor WhatsApp tersimpan di profil, Anda cukup mengirim chat pengeluaran/pemasukan (contoh: *"Mie ayam 15000, bensin 50k"* atau *"duwitku Gajian 5000000"*) dan transaksi akan tersinkron ke aplikasi mobile Duwitku.
+2. **Informasi Pribadi**: Perbarui nama, nomor WhatsApp (`628...`), dan dompet utama.
+3. **Kelola Kategori**: Tambah/ubah/hapus kategori kustom (kategori bawaan bersifat *read-only*).
+4. **Tema & Privasi**: Pilih mode **Sistem / Terang / Gelap** dan atur sakelar **Sembunyikan Saldo**.
+5. **Pengingat Kustom**: Buka **Pengingat Kustom** untuk membuat banyak jadwal notifikasi dengan judul/pesan sendiri, pilihan jam, dan hari berulang sesuai zona waktu lokal perangkat (termasuk tombol **Tes** notifikasi).
+6. **WhatsApp Bot (`duwitku-bot`)**: Setelah nomor WA tersimpan, kirim chat transaksi seperti *"Mie ayam 15000, bensin 50k"* atau *"duwitku Gajian 5000000"*.
+7. **Versi Aplikasi**: Footer Profil otomatis menampilkan versi aplikasi aktual yang terpasang.
 
 ---
 
 ## 4. Alur Kerja Harian & Bulanan yang Disarankan
 
-1. **Saat Bertransaksi (Harian)**: Catat cepat menggunakan tombol **`+`** (manual, foto struk, suara) atau chat ke `duwitku-bot`.
-2. **Sore / Malam Hari**: Buka tab **Beranda** untuk mengecek ringkasan harian dan memastikan tidak ada transaksi terlewat.
-3. **Awal Bulan**: Buka tab **Keuangan → Anggaran** untuk mengatur batas pengeluaran bulan baru per kategori.
-4. **Akhir Bulan**: Buka **Analitik** untuk mengevaluasi kategori terbesar & perbandingan bulan lalu, lalu buka **Transaksi** dan lakukan **Export PDF/CSV** untuk arsip pribadi.
+1. **Saat Bertransaksi (Harian)**: Catat cepat menggunakan tombol **`+`** (manual, foto struk, suara, chat AI) atau kirim chat ke `duwitku-bot`.
+2. **Malam Hari**: Biarkan **Pengingat Kustom** mengingatkan Anda pukul 20:00 untuk mengecek ringkasan harian di tab **Beranda**.
+3. **Awal Bulan**: Atur batas pengeluaran di **Keuangan → Anggaran**.
+4. **Akhir Bulan**: Gunakan **Asisten AI (mode Audit atau Roasting)** untuk evaluasi cepat, cek **Analitik**, lalu export **PDF/CSV** dari tab **Transaksi**.
 
 ---
 
@@ -198,24 +190,24 @@ Selain pencatatan manual, Duwitku dilengkapi fitur **Pindai Struk** (cukup foto 
 | `"Silakan pilih kategori"` / `"Silakan pilih dompet"` | Kategori atau dompet belum dipilih saat menyimpan | Pilih salah satu opsi kategori dan dompet sebelum menekan Simpan |
 | `"Saldo dompet tidak mencukupi"` | Nominal transfer lebih besar dari saldo dompet asal | Kurangi nominal transfer atau periksa kembali saldo dompet asal |
 | `"Dompet asal dan tujuan tidak boleh sama"` | Kedua dropdown transfer memilih dompet yang sama | Pilih dua dompet yang berbeda |
-| `"Tidak dapat memperbarui/menghapus kategori bawaan"` | Anda mencoba mengubah/menghapus kategori standar aplikasi | Buat kategori kustom baru jika membutuhkan nama lain |
-| `"Izin kamera ditolak secara permanen"` | Izin kamera pernah ditolak dengan opsi jangan tanya lagi | Buka **Pengaturan HP → Aplikasi → Duwitku → Izin**, lalu aktifkan Kamera |
-| `"Fitur suara tidak tersedia"` | Perangkat tidak mengizinkan mikrofon atau layanan speech belum siap | Aktifkan izin Mikrofon & layanan Google/Speech Recognition di pengaturan perangkat |
-| Transaksi dari WhatsApp tidak muncul | Nomor WA di profil belum diisi atau format tidak cocok | Buka **Profil → Informasi Pribadi**, pastikan nomor WA terhubung aktif, lalu tarik layar untuk *refresh* |
-| `"Gagal memuat..."` / loading lama | Koneksi internet terputus atau layanan server sedang sibuk | Periksa koneksi internet dan tarik layar ke bawah (*pull-to-refresh*) |
+| `"API key Gemini/Claude tidak valid"` | API key BYOK salah, dicabut, atau belum diisi | Buka **Asisten AI → Pengaturan Provider**, periksa & simpan ulang API key |
+| `"Izin kamera ditolak secara permanen"` | Izin kamera pernah ditolak permanen | Buka **Pengaturan HP → Aplikasi → Duwitku → Izin**, aktifkan Kamera |
+| `"Fitur suara tidak tersedia"` | Layanan speech atau izin mikrofon belum aktif | Aktifkan izin Mikrofon & Google Speech Recognition di pengaturan HP |
+| Notifikasi pengingat tidak muncul | Izin notifikasi perangkat nonaktif atau mode hemat baterai | Aktifkan izin Notifikasi untuk Duwitku & coba tombol **Tes** |
+| Transaksi dari WhatsApp tidak muncul | Nomor WA di profil belum diisi atau format tidak cocok | Buka **Profil → Informasi Pribadi**, simpan ulang nomor WA, lalu *pull-to-refresh* |
 
 ---
 
 ## 6. Pertanyaan yang Sering Diajukan (FAQ)
 
 - **T: Apakah data keuangan saya bisa dilihat pengguna lain?**  
-  **J**: Tidak. Setiap akun dilindungi autentikasi dan isolasi data (*Row Level Security*) sehingga hanya Anda yang dapat membaca dan mengubah data Anda sendiri.
-- **T: Format file apa yang dihasilkan fitur Export?**  
-  **J**: Duwitku mendukung format **CSV** (mudah dibuka di Excel/Google Sheets) dan **PDF** (laporan siap baca/cetak lengkap dengan ringkasan).
+  **J**: Tidak. Setiap akun dilindungi autentikasi dan *Row Level Security* (RLS) sehingga hanya Anda yang dapat mengakses data Anda sendiri.
+- **T: Apakah API key BYOK Gemini/Claude saya dikirim ke server Duwitku?**  
+  **J**: Tidak. API key BYOK disimpan terenkripsi di perangkat (*Keystore/Keychain*) dan langsung digunakan saat perangkat memanggil API Google Gemini atau Anthropic Claude.
+- **T: Format file apa yang didukung Export & Import?**  
+  **J**: Export mendukung **CSV** dan **PDF**. Import mendukung file **CSV / TXT** (pemisah `,`, `;`, atau tab) maupun teks CSV yang ditempel langsung.
 - **T: Apakah transaksi yang dihapus bisa dikembalikan?**  
-  **J**: Tidak. Transaksi yang sudah dikonfirmasi hapus akan dihapus permanen dan saldo dompet dikembalikan otomatis.
-- **T: Apa yang baru di rencana versi 4.0?**  
-  **J**: Tampilan baru yang jauh lebih nyaman di Mode Gelap & Terang, tombol tambah yang tidak menutupi daftar, riwayat & catatan transfer antar dompet, **AI Chat Assistant** langsung di dalam aplikasi, pengaturan **Tema**, **Notifikasi/Reminder**, serta peningkatan kecepatan & keamanan menyeluruh.
+  **J**: Tidak. Transaksi yang dikonfirmasi hapus akan dihapus permanen dan saldo dompet dikembalikan secara atomik oleh server.
 
 ---
 
@@ -224,28 +216,10 @@ Selain pencatatan manual, Duwitku dilengkapi fitur **Pindai Struk** (cukup foto 
 ### 7.1 Glosarium Istilah
 - **Total Aset**: Jumlah gabungan saldo seluruh dompet Anda yang berstatus **aktif**.
 - **Anggaran (Budget)**: Batas pengeluaran bulanan yang Anda tetapkan untuk suatu kategori tertentu.
-- **Grup Dompet**: Pengelompokan beberapa dompet agar saldo gabungannya mudah dipantau (misalnya grup *Tabungan* atau *E-Wallet*).
+- **BYOK (Bring Your Own Key)**: Fitur menggunakan API key pribadi (Gemini / Claude) langsung dari perangkat Anda.
 - **Pindai Struk (OCR)**: Teknologi membaca teks dan harga dari foto struk belanja menjadi item transaksi otomatis.
 - **No-Spend Days**: Jumlah hari dalam satu bulan ketika Anda tidak mencatat pengeluaran sama sekali.
 
 ### 7.2 Bantuan & Laporan Bug
-Jika mengalami kendala atau ingin mengusulkan fitur baru, buat laporan dengan menyertakan tangkapan layar dan langkah kejadian melalui repositori resmi:
 - **Laporan Bug & Saran Fitur**: [GitHub Issues FadhilAlif/duwitku](https://github.com/FadhilAlif/duwitku/issues)
 - **Informasi WhatsApp Bot**: [GitHub FadhilAlif/duwitku-bot](https://github.com/FadhilAlif/duwitku-bot)
-
----
-
-## 8. Rubrik Asesmen Kelengkapan User Guide (Self-Audit)
-
-```markdown
-### [AI AGENT USER GUIDE AUDIT REPORT — DUWITKU]
-- [x] Keterbacaan Non-Teknis: Bahasa ramah pengguna akhir dan fokus pada tugas harian tanpa jargon SQL/RPC.
-- [x] Cakupan Role & Fitur: Menjelaskan Pengguna Mobile & WA Bot serta seluruh fitur utama (Beranda, Transaksi, Export, Scan Struk, Suara, Multi-Wallet, Transfer, Grup, Anggaran, Analitik, Profil, Kategori).
-- [x] Langkah Actionable: Seluruh prosedur ditulis berurutan dari titik masuk hingga hasil akhir.
-- [x] Spesifikasi Input Ramah User: Aturan pengisian field dan format nomor WA dijelaskan jelas.
-- [x] Troubleshooting & Error Recovery: Merangkum pesan error aktual dari aplikasi & cara mengatasinya.
-- [x] Dukungan Visual: Menggunakan 10 screenshot aktual dari folder `assets/screenshots/`.
-
-Skor Kelengkapan User Guide: 95 / 100
-Area Pembaruan Mendatang: Tambahkan screenshot dan panduan langkah untuk fitur baru v4 (AI Chat Assistant, Theme Switcher, Notifikasi, dan UI v4) setelah Fase 7 selesai.
-```

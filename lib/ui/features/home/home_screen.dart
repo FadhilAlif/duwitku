@@ -167,6 +167,13 @@ class _HomeHeader extends ConsumerWidget {
               ],
             ),
           ),
+          IconButton(
+            key: const ValueKey('home_ai_assistant_button'),
+            tooltip: 'Asisten AI',
+            icon: Icon(Icons.auto_awesome_rounded, color: colorScheme.primary),
+            onPressed: () => context.push('/chat_prompt'),
+          ),
+          const SizedBox(width: AppSpacing.xs),
           InkWell(
             onTap: () => context.push('/edit_profile'),
             customBorder: const CircleBorder(),
