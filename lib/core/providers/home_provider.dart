@@ -1,10 +1,12 @@
 import 'package:duwitku/core/providers/auth_provider.dart';
-import 'package:duwitku/domain/models/transaction.dart';
+import 'package:duwitku/core/providers/budget_provider.dart';
 import 'package:duwitku/core/providers/transaction_provider.dart';
+import 'package:duwitku/domain/models/budget.dart';
+import 'package:duwitku/domain/models/transaction.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Jumlah transaksi terbaru yang ditampilkan pada "Transaksi Terkini".
-const int kHomeRecentTransactionsLimit = 10;
+const int kHomeRecentTransactionsLimit = 5;
 
 /// Bulan yang dipilih pada Beranda (selalu tanggal 1, jam 00:00).
 ///
@@ -49,6 +51,17 @@ final homeMonthTransactionsProvider =
             endDate: _monthEnd(month),
           );
     });
+
+/// Anggaran aktif yang beririsan dengan bulan yang dipilih di Beranda (BR-07, BR-15, BR-16).
+final homeMonthBudgetsProvider = StreamProvider.autoDispose<List<Budget>>((
+  ref,
+) {
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null) return Stream.value(const <Budget>[]);
+
+  final month = ref.watch(homeSelectedMonthProvider);
+  return ref.watch(budgetRepositoryProvider).streamBudgets(month);
+});
 
 /// Transaksi bulan sebelum bulan terpilih (untuk persentase naik/turun).
 final homePreviousMonthTransactionsProvider =

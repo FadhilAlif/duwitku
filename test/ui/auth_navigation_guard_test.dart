@@ -9,6 +9,7 @@ import 'package:duwitku/core/providers/wallet_provider.dart';
 import 'package:duwitku/core/router/app_router.dart';
 import 'package:duwitku/data/repositories/auth_repository.dart';
 import 'package:duwitku/data/repositories/profile_repository.dart';
+import 'package:duwitku/domain/models/budget.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/domain/models/transaction.dart';
 import 'package:duwitku/domain/models/user_profile.dart';
@@ -107,6 +108,9 @@ void main() {
         ),
         homeRecentTransactionsProvider.overrideWith(
           (_) => Stream.value(const <Transaction>[]),
+        ),
+        homeMonthBudgetsProvider.overrideWith(
+          (_) => Stream.value(const <Budget>[]),
         ),
         filteredTransactionsStreamProvider.overrideWith(
           (_) => Stream.value(const <Transaction>[]),

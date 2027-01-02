@@ -17,6 +17,7 @@ class LocalPrefsService {
   static const String aiProviderKey = 'duwitku.ai_provider';
   static const String aiGeminiModelKey = 'duwitku.ai_gemini_model';
   static const String aiClaudeModelKey = 'duwitku.ai_claude_model';
+  static const String homeQuickShortcutsKey = 'duwitku.home_quick_shortcuts';
 
   final SharedPreferences _prefs;
 
@@ -82,4 +83,10 @@ class LocalPrefsService {
 
   Future<void> setAiClaudeModel(String model) =>
       _prefs.setString(aiClaudeModelKey, model.trim());
+
+  List<String>? getHomeQuickShortcutIds() =>
+      _prefs.getStringList(homeQuickShortcutsKey);
+
+  Future<void> setHomeQuickShortcutIds(List<String> ids) =>
+      _prefs.setStringList(homeQuickShortcutsKey, ids);
 }

@@ -1,6 +1,8 @@
-import 'package:duwitku/domain/use_cases/budget_progress_calculator.dart';
 import 'package:duwitku/domain/models/budget.dart';
+import 'package:duwitku/domain/models/home_quick_shortcut.dart';
 import 'package:duwitku/domain/models/transaction.dart';
+import 'package:duwitku/domain/use_cases/budget_progress_calculator.dart';
+import 'package:duwitku/ui/core/widgets/currency_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Budget _budget({
@@ -199,6 +201,106 @@ void main() {
       expect(overall.ratio, 0.0);
       expect(overall.status, BudgetHealthStatus.safe);
       expect(overall.items, isEmpty);
+    });
+  });
+
+  group('BudgetProgressCalculator.topUsedItems & dailySafeAllowance', () {
+    test('sorts top used budgets descending without mutating input', () {
+      final items = [
+        BudgetItemProgress(
+          budget: _budget(id: 1, categoryId: 1, limit: 500000),
+          spent: 50000,
+          remaining: 450000,
+          ratio: 0.1,
+          status: BudgetHealthStatus.safe,
+        ),
+        BudgetItemProgress(
+          budget: _budget(id: 2, categoryId: 2, limit: 300000),
+          spent: 250000,
+          remaining: 50000,
+          ratio: 0.83,
+          status: BudgetHealthStatus.warning,
+        ),
+        BudgetItemProgress(
+          budget: _budget(id: 3, categoryId: 3, limit: 200000),
+          spent: 180000,
+          remaining: 20000,
+          ratio: 0.9,
+          status: BudgetHealthStatus.warning,
+        ),
+        BudgetItemProgress(
+          budget: _budget(id: 4, categoryId: 4, limit: 1000000),
+          spent: 400000,
+          remaining: 600000,
+          ratio: 0.4,
+          status: BudgetHealthStatus.safe,
+        ),
+      ];
+
+      final top3 = BudgetProgressCalculator.topUsedItems(items, limit: 3);
+
+      expect(items.map((i) => i.budget.id).toList(), [1, 2, 3, 4]);
+      expect(top3.map((i) => i.budget.id).toList(), [4, 2, 3]);
+    });
+
+    test('computes inclusive daily safe allowance for current month only', () {
+      final allowance = BudgetProgressCalculator.dailySafeAllowance(
+        remaining: 6500000 - 57000,
+        month: DateTime(2027, 1),
+        today: DateTime(2027, 1, 2),
+      );
+      expect(allowance, closeTo(6443000 / 30, 1e-6));
+
+      expect(
+        BudgetProgressCalculator.dailySafeAllowance(
+          remaining: -10000,
+          month: DateTime(2027, 1),
+          today: DateTime(2027, 1, 2),
+        ),
+        0.0,
+      );
+      expect(
+        BudgetProgressCalculator.dailySafeAllowance(
+          remaining: 100000,
+          month: DateTime(2026, 12),
+          today: DateTime(2027, 1, 2),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('CurrencyText.formatShort', () {
+    test('formats Indonesian compact values cleanly across thresholds', () {
+      expect(CurrencyText.formatShort(0), 'Rp 0');
+      expect(CurrencyText.formatShort(57000), 'Rp 57rb');
+      expect(CurrencyText.formatShort(6500000), 'Rp 6,5jt');
+      expect(CurrencyText.formatShort(214767), 'Rp 215rb');
+      expect(CurrencyText.formatShort(999600), 'Rp 1jt');
+      expect(CurrencyText.formatShort(1500000000), 'Rp 1,5M');
+      expect(CurrencyText.formatShort(-57000), '-Rp 57rb');
+    });
+  });
+
+  group('HomeQuickShortcut.normalizePinnedIds', () {
+    test('deduplicates valid IDs and pads missing slots with defaults', () {
+      expect(
+        HomeQuickShortcut.normalizePinnedIds([
+          'categories',
+          'unknown',
+          'categories',
+          'wallet',
+        ]),
+        const [
+          HomeQuickShortcut.categories,
+          HomeQuickShortcut.wallet,
+          HomeQuickShortcut.addTransaction,
+        ],
+      );
+      expect(
+        HomeQuickShortcut.normalizePinnedIds(null),
+        HomeQuickShortcut.defaultPinned,
+      );
     });
   });
 }

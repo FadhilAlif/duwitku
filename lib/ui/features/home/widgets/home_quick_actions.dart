@@ -1,47 +1,39 @@
+import 'package:duwitku/core/providers/ui_provider.dart';
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
 import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/features/home/widgets/home_quick_shortcuts_sheet.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Baris 4 aksi cepat ala Finora di bawah Hero Card Beranda.
-class HomeQuickActions extends StatelessWidget {
+/// Baris 4 aksi cepat di bawah Hero Card Beranda (3 pintasan kustom + Lainnya).
+class HomeQuickActions extends ConsumerWidget {
   const HomeQuickActions({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shortcuts = ref.watch(homeQuickShortcutsProvider);
     final colors = context.duwitkuColors;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       child: Row(
         children: [
+          for (final shortcut in shortcuts) ...[
+            _QuickActionButton(
+              buttonKey: ValueKey('home_quick_action_${shortcut.id}'),
+              icon: styleForHomeShortcut(context, shortcut).icon,
+              label: shortcut.label,
+              accent: styleForHomeShortcut(context, shortcut).accent,
+              onTap: () => navigateHomeShortcut(context, ref, shortcut),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ],
           _QuickActionButton(
-            icon: Icons.edit_note_rounded,
-            label: 'Catat',
-            accent: colorScheme.primary,
-            onTap: () => context.push('/transaction_form'),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          _QuickActionButton(
-            icon: Icons.document_scanner_rounded,
-            label: 'Struk',
-            accent: colors.categoryColor(1),
-            onTap: () => context.push('/scan_struk'),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          _QuickActionButton(
-            icon: Icons.mic_rounded,
-            label: 'Suara',
-            accent: colors.categoryColor(3),
-            onTap: () => context.push('/voice_input'),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          _QuickActionButton(
-            icon: Icons.swap_horiz_rounded,
-            label: 'Transfer',
-            accent: colors.warning,
-            onTap: () => context.push('/transfer'),
+            buttonKey: const ValueKey('home_quick_action_more'),
+            icon: Icons.grid_view_rounded,
+            label: 'Lainnya',
+            accent: colors.subtleText,
+            onTap: () => HomeQuickShortcutsSheet.show(context),
           ),
         ],
       ),
@@ -51,12 +43,14 @@ class HomeQuickActions extends StatelessWidget {
 
 class _QuickActionButton extends StatelessWidget {
   const _QuickActionButton({
+    required this.buttonKey,
     required this.icon,
     required this.label,
     required this.accent,
     required this.onTap,
   });
 
+  final Key buttonKey;
   final IconData icon;
   final String label;
   final Color accent;
@@ -75,6 +69,7 @@ class _QuickActionButton extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          key: buttonKey,
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(

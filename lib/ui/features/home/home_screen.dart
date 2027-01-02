@@ -1,8 +1,10 @@
+import 'package:duwitku/core/providers/budget_provider.dart';
 import 'package:duwitku/core/providers/category_provider.dart';
 import 'package:duwitku/core/providers/home_provider.dart';
 import 'package:duwitku/core/providers/profile_provider.dart';
 import 'package:duwitku/core/providers/ui_provider.dart';
 import 'package:duwitku/core/providers/wallet_provider.dart';
+import 'package:duwitku/domain/models/budget.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/domain/models/transaction.dart' as t;
 import 'package:duwitku/domain/models/wallet.dart';
@@ -10,7 +12,9 @@ import 'package:duwitku/domain/use_cases/daily_summary_calculator.dart';
 import 'package:duwitku/ui/core/theme/app_spacing.dart';
 import 'package:duwitku/ui/core/theme/app_typography.dart';
 import 'package:duwitku/ui/core/theme/duwitku_colors.dart';
+import 'package:duwitku/ui/features/analytics/widgets/smart_overview_pie_chart.dart';
 import 'package:duwitku/ui/features/home/widgets/home_activity_chart.dart';
+import 'package:duwitku/ui/features/home/widgets/home_budget_summary_card.dart';
 import 'package:duwitku/ui/features/home/widgets/home_quick_actions.dart';
 import 'package:duwitku/ui/features/home/widgets/home_recent_transactions.dart';
 import 'package:duwitku/ui/features/home/widgets/home_summary_card.dart';
@@ -24,6 +28,7 @@ class HomeScreen extends ConsumerWidget {
 
   void _refreshAll(WidgetRef ref) {
     ref.invalidate(homeMonthTransactionsProvider);
+    ref.invalidate(homeMonthBudgetsProvider);
     ref.invalidate(homePreviousMonthTransactionsProvider);
     ref.invalidate(homeLast7DaysTransactionsProvider);
     ref.invalidate(homeRecentTransactionsProvider);
@@ -33,7 +38,9 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final selectedMonth = ref.watch(homeSelectedMonthProvider);
     final monthAsync = ref.watch(homeMonthTransactionsProvider);
+    final budgetsAsync = ref.watch(homeMonthBudgetsProvider);
     final previousAsync = ref.watch(homePreviousMonthTransactionsProvider);
     final last7Async = ref.watch(homeLast7DaysTransactionsProvider);
     final recentAsync = ref.watch(homeRecentTransactionsProvider);
@@ -44,6 +51,7 @@ class HomeScreen extends ConsumerWidget {
 
     final all = [
       monthAsync,
+      budgetsAsync,
       previousAsync,
       last7Async,
       recentAsync,
@@ -63,14 +71,16 @@ class HomeScreen extends ConsumerWidget {
     } else {
       final categories = categoriesAsync.asData?.value ?? const <Category>[];
       final wallets = walletsAsync.asData?.value ?? const <Wallet>[];
+      final budgets = budgetsAsync.asData?.value ?? const <Budget>[];
       final monthTransactions =
           monthAsync.asData?.value ?? const <t.Transaction>[];
       final previousTransactions =
           previousAsync.asData?.value ?? const <t.Transaction>[];
       final last7 = last7Async.asData?.value ?? const <t.Transaction>[];
-      final recent = isLoading
+      final rawRecent = isLoading
           ? _dummyTransactions()
           : (recentAsync.asData?.value ?? const <t.Transaction>[]);
+      final recent = rawRecent.take(kHomeRecentTransactionsLimit).toList();
 
       content = Skeletonizer(
         enabled: isLoading,
@@ -80,7 +90,10 @@ class HomeScreen extends ConsumerWidget {
             await Future.delayed(const Duration(milliseconds: 500));
           },
           child: _HomeContent(
+            selectedMonth: selectedMonth,
             monthTransactions: monthTransactions,
+            budgets: budgets,
+            categories: categories,
             previousTransactions: previousTransactions,
             last7DaysTransactions: last7,
             recentTransactions: recent,
@@ -197,7 +210,10 @@ class _HomeHeader extends ConsumerWidget {
 
 class _HomeContent extends ConsumerWidget {
   const _HomeContent({
+    required this.selectedMonth,
     required this.monthTransactions,
+    required this.budgets,
+    required this.categories,
     required this.previousTransactions,
     required this.last7DaysTransactions,
     required this.recentTransactions,
@@ -207,7 +223,10 @@ class _HomeContent extends ConsumerWidget {
     required this.totalAssets,
   });
 
+  final DateTime selectedMonth;
   final List<t.Transaction> monthTransactions;
+  final List<Budget> budgets;
+  final List<Category> categories;
   final List<t.Transaction> previousTransactions;
   final List<t.Transaction> last7DaysTransactions;
   final List<t.Transaction> recentTransactions;
@@ -258,6 +277,20 @@ class _HomeContent extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           const HomeQuickActions(),
           const SizedBox(height: AppSpacing.lg),
+          HomeBudgetSummaryCard(
+            budgets: budgets,
+            monthTransactions: monthTransactions,
+            categoryMap: categoryMap,
+            selectedMonth: selectedMonth,
+            onViewAll: () {
+              ref.read(budgetMonthProvider.notifier).setMonth(selectedMonth);
+              ref
+                  .read(financeHubTabProvider.notifier)
+                  .selectTab(FinanceHubTab.budget);
+              context.go('/finance');
+            },
+          ),
+          const SizedBox(height: AppSpacing.lg),
           HomeActivityChart(dailySummary: dailySummary),
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -285,7 +318,41 @@ class _HomeContent extends ConsumerWidget {
             categoryMap: categoryMap,
             walletMap: walletMap,
           ),
-          const SizedBox(height: AppSpacing.lg),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.sm,
+              AppSpacing.sm,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Smart Overview',
+                  style: AppTypography.sectionTitle(context),
+                ),
+                TextButton(
+                  key: const ValueKey('home_smart_overview_view_all'),
+                  onPressed: () {
+                    ref
+                        .read(financeHubTabProvider.notifier)
+                        .selectTab(FinanceHubTab.analytics);
+                    context.go('/finance');
+                  },
+                  child: const Text('Lihat laporan'),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: SmartOverviewPieChart(
+              transactions: monthTransactions,
+              categories: categories,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
         ],
       ),
     );

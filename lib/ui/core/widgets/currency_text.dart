@@ -46,6 +46,32 @@ class CurrencyText extends StatelessWidget {
       ? _compactFormatter.format(amount)
       : _fullFormatter.format(amount);
 
+  /// Format ringkas ala Indonesia (`Rp 57rb`, `Rp 6,5jt`, `Rp 215rb`, `Rp 1,2M`).
+  static String formatShort(double amount, {bool includeSymbol = true}) {
+    final abs = amount.abs();
+    final sign = amount < 0 ? '-' : '';
+    final prefix = includeSymbol ? 'Rp ' : '';
+
+    String formatScaled(double value, String suffix) {
+      if (value >= 100) {
+        return '${value.round()}$suffix';
+      }
+      final fixed = value.toStringAsFixed(1);
+      final cleaned = fixed.endsWith('.0')
+          ? fixed.substring(0, fixed.length - 2)
+          : fixed.replaceAll('.', ',');
+      return '$cleaned$suffix';
+    }
+
+    final body = switch (abs) {
+      < 1000 => abs.round().toString(),
+      < 999500 => formatScaled(abs / 1000, 'rb'),
+      < 999500000 => formatScaled(abs / 1000000, 'jt'),
+      _ => formatScaled(abs / 1000000000, 'M'),
+    };
+    return '$sign$prefix$body';
+  }
+
   @override
   Widget build(BuildContext context) {
     final String text;

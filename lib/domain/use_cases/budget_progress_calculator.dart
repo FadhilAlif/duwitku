@@ -1,5 +1,6 @@
 import 'package:duwitku/domain/models/budget.dart';
 import 'package:duwitku/domain/models/transaction.dart';
+import 'package:duwitku/domain/use_cases/budget_calculator.dart';
 
 /// Status kesehatan anggaran berdasarkan rasio pemakaian.
 enum BudgetHealthStatus { safe, warning, overbudget }
@@ -105,5 +106,42 @@ class BudgetProgressCalculator {
       status: statusForRatio(ratio),
       items: items,
     );
+  }
+
+  /// Mengambil hingga [limit] anggaran dengan nominal pemakaian terbesar tanpa memutasi input.
+  static List<BudgetItemProgress> topUsedItems(
+    Iterable<BudgetItemProgress> items, {
+    int limit = 3,
+  }) {
+    final sorted = items.toList()
+      ..sort((a, b) {
+        final bySpent = b.spent.compareTo(a.spent);
+        if (bySpent != 0) return bySpent;
+        final byRatio = b.ratio.compareTo(a.ratio);
+        if (byRatio != 0) return byRatio;
+        return b.budget.amountLimit.compareTo(a.budget.amountLimit);
+      });
+    return sorted.take(limit).toList();
+  }
+
+  /// Sisa aman harian untuk bulan berjalan (inklusif hari ini, BR-15).
+  /// Mengembalikan `null` bila [month] bukan bulan berjalan.
+  static double? dailySafeAllowance({
+    required double remaining,
+    required DateTime month,
+    required DateTime today,
+  }) {
+    if (month.year != today.year || month.month != today.month) {
+      return null;
+    }
+    if (remaining <= 0) return 0.0;
+    final daysLeftInclusive =
+        BudgetCalculator.daysRemaining(
+          endDate: BudgetCalculator.lastDayOfMonth(month),
+          today: today,
+        ) +
+        1;
+    if (daysLeftInclusive <= 0) return null;
+    return remaining / daysLeftInclusive;
   }
 }
