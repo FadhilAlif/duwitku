@@ -15,6 +15,7 @@ import 'package:duwitku/domain/models/wallet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _MockAiProxyService extends Mock implements AiProxyService {}
 
@@ -167,6 +168,7 @@ void main() {
         await storage.writeGeminiKey('gem-test-key');
         String? capturedUrl;
         Options? capturedOptions;
+        Map<String, dynamic>? capturedData;
         when(
           () => dio.post<Map<String, dynamic>>(
             any(),
@@ -176,6 +178,7 @@ void main() {
         ).thenAnswer((inv) async {
           capturedUrl = inv.positionalArguments.first as String;
           capturedOptions = inv.namedArguments[#options] as Options;
+          capturedData = inv.namedArguments[#data] as Map<String, dynamic>;
           return Response<Map<String, dynamic>>(
             requestOptions: RequestOptions(path: capturedUrl!),
             statusCode: 200,
@@ -184,6 +187,7 @@ void main() {
                 {
                   'content': {
                     'parts': [
+                      {'thought': true, 'text': 'Menyusun roasting...'},
                       {'text': '{"reply":"Kopi terus!","suggested_items":[]}'},
                     ],
                   },
@@ -207,9 +211,53 @@ void main() {
           activeWallets: wallets,
         );
 
-        expect(capturedUrl, contains('gemini-2.5-flash:generateContent'));
+        expect(capturedUrl, contains('gemini-3.5-flash-lite:generateContent'));
         expect(capturedOptions?.headers?['x-goog-api-key'], 'gem-test-key');
+        final genConfig =
+            capturedData?['generationConfig'] as Map<String, dynamic>;
+        expect(genConfig.containsKey('temperature'), isFalse);
         expect(reply.reply, 'Kopi terus!');
+
+        when(
+          () => dio.post<Map<String, dynamic>>(
+            any(),
+            data: any(named: 'data'),
+            options: any(named: 'options'),
+          ),
+        ).thenThrow(
+          DioException(
+            requestOptions: RequestOptions(path: capturedUrl!),
+            response: Response(
+              requestOptions: RequestOptions(path: capturedUrl!),
+              statusCode: 404,
+              data: {
+                'error': {'message': 'Model not found'},
+              },
+            ),
+          ),
+        );
+
+        await expectLater(
+          () => service.sendMessage(
+            config: const AiProviderConfig(
+              provider: AiProviderType.byokGemini,
+              hasGeminiKey: true,
+            ),
+            persona: AiPersona.roast,
+            message: 'Roast lagi',
+            history: const [],
+            financialContext: '',
+            categories: categories,
+            activeWallets: wallets,
+          ),
+          throwsA(
+            predicate(
+              (e) =>
+                  e.toString().contains('404') &&
+                  e.toString().contains('Model not found'),
+            ),
+          ),
+        );
       },
     );
 
@@ -225,6 +273,7 @@ void main() {
 
       String? capturedUrl;
       Options? capturedOptions;
+      Map<String, dynamic>? capturedData;
       when(
         () => dio.post<Map<String, dynamic>>(
           any(),
@@ -234,6 +283,7 @@ void main() {
       ).thenAnswer((inv) async {
         capturedUrl = inv.positionalArguments.first as String;
         capturedOptions = inv.namedArguments[#options] as Options;
+        capturedData = inv.namedArguments[#data] as Map<String, dynamic>;
         return Response<Map<String, dynamic>>(
           requestOptions: RequestOptions(path: capturedUrl!),
           statusCode: 200,
@@ -265,6 +315,9 @@ void main() {
       expect(capturedUrl, 'https://api.anthropic.com/v1/messages');
       expect(capturedOptions?.headers?['x-api-key'], 'sk-ant-test');
       expect(capturedOptions?.headers?['anthropic-version'], '2023-06-01');
+      expect(capturedData?['model'], 'claude-sonnet-5-6');
+      expect(capturedData?['max_tokens'], 4096);
+      expect(capturedData?.containsKey('temperature'), isFalse);
       expect(reply.reply, 'Claude siap audit.');
 
       when(
@@ -298,6 +351,44 @@ void main() {
         ),
         throwsA(predicate((e) => e.toString().contains('tidak valid'))),
       );
+    });
+
+    test('normalizes legacy Gemini and Claude model IDs', () {
+      expect(
+        AiProviderConfig.normalizeGeminiModel('gemini-2.5-pro'),
+        'gemini-3.8-flash',
+      );
+      expect(
+        AiProviderConfig.normalizeGeminiModel('gemini-2.5-flash'),
+        'gemini-3.5-flash-lite',
+      );
+      expect(
+        AiProviderConfig.normalizeGeminiModel('gemini-helium'),
+        'gemini-helium',
+      );
+      expect(
+        AiProviderConfig.normalizeClaudeModel('claude-haiku-4-5'),
+        'claude-haiku-5-5',
+      );
+      expect(
+        AiProviderConfig.normalizeClaudeModel('claude-sonnet-4-5'),
+        'claude-sonnet-5-6',
+      );
+    });
+
+    test('AiProxyService maps undeployed 404 FunctionException cleanly', () {
+      final message = AiProxyService.mapFunctionExceptionMessage(
+        const FunctionException(
+          status: 404,
+          details: {
+            'code': 'NOT_FOUND',
+            'message': 'Requested function was not found',
+          },
+        ),
+      );
+
+      expect(message, contains('belum di-deploy'));
+      expect(message, contains('BYOK'));
     });
   });
 

@@ -127,7 +127,6 @@ export async function authenticateAndLoadContext(
 export async function callGeminiJson(params: {
   parts: Array<Record<string, unknown>>;
   responseSchema: Record<string, unknown>;
-  temperature?: number;
 }): Promise<
   { ok: true; data: unknown } | { ok: false; error: ContextFailure }
 > {
@@ -143,7 +142,7 @@ export async function callGeminiJson(params: {
     };
   }
 
-  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-2.5-flash';
+  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
   const endpoint =
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
@@ -158,7 +157,6 @@ export async function callGeminiJson(params: {
       body: JSON.stringify({
         contents: [{ parts: params.parts }],
         generationConfig: {
-          temperature: params.temperature ?? 0.1,
           responseMimeType: 'application/json',
           responseSchema: params.responseSchema,
         },
@@ -193,8 +191,27 @@ export async function callGeminiJson(params: {
   }
 
   const payload = await response.json();
-  const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (typeof rawText !== 'string' || rawText.trim().length === 0) {
+  const parts = payload?.candidates?.[0]?.content?.parts;
+  let rawText = '';
+  if (Array.isArray(parts)) {
+    const nonThoughtTexts = parts
+      .filter((part) => part && typeof part === 'object' && part.thought !== true)
+      .map((part) => (typeof part.text === 'string' ? part.text : ''))
+      .filter((text) => text.trim().length > 0);
+    if (nonThoughtTexts.length > 0) {
+      rawText = nonThoughtTexts.join('\n');
+    } else {
+      const firstText = parts.find(
+        (part) =>
+          part &&
+          typeof part === 'object' &&
+          typeof part.text === 'string' &&
+          part.text.trim().length > 0,
+      );
+      if (firstText) rawText = firstText.text;
+    }
+  }
+  if (rawText.trim().length === 0) {
     return {
       ok: false,
       error: {

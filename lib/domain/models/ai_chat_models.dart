@@ -80,8 +80,43 @@ class AiProviderConfig {
     this.hasClaudeKey = false,
   });
 
-  static const String defaultGeminiModel = 'gemini-2.5-flash';
-  static const String defaultClaudeModel = 'claude-sonnet-4-5';
+  static const String defaultGeminiModel = 'gemini-3.5-flash-lite';
+  static const String defaultClaudeModel = 'claude-sonnet-5-6';
+
+  static const List<String> availableGeminiModels = [
+    'gemini-3.5-flash-lite',
+    'gemini-helium',
+    'gemini-3.8-flash',
+  ];
+
+  static const List<String> availableClaudeModels = [
+    'claude-sonnet-5-6',
+    'claude-haiku-5-5',
+  ];
+
+  /// Memigrasikan ID model Gemini lama/deprecated ke pengganti aktif.
+  static String normalizeGeminiModel(String? raw) {
+    final trimmed = raw?.trim() ?? '';
+    return switch (trimmed) {
+      '' ||
+      'gemini-2.5-flash' ||
+      'gemini-2.5-flash-lite' ||
+      'gemini-2.0-flash' ||
+      'gemini-2.0-flash-lite' => defaultGeminiModel,
+      'gemini-2.5-pro' => 'gemini-3.8-flash',
+      _ => trimmed,
+    };
+  }
+
+  /// Memigrasikan ID model Claude lama/deprecated ke pengganti aktif.
+  static String normalizeClaudeModel(String? raw) {
+    final trimmed = raw?.trim() ?? '';
+    return switch (trimmed) {
+      '' || 'claude-sonnet-4-5' => defaultClaudeModel,
+      'claude-haiku-4-5' => 'claude-haiku-5-5',
+      _ => trimmed,
+    };
+  }
 
   final AiProviderType provider;
   final String geminiModel;
@@ -96,7 +131,7 @@ class AiProviderConfig {
   };
 
   String get activeModelName => switch (provider) {
-    AiProviderType.duwitkuServer => 'Gemini 2.5 Flash',
+    AiProviderType.duwitkuServer => 'Gemini 3.5 Flash-Lite',
     AiProviderType.byokGemini => geminiModel,
     AiProviderType.byokClaude => claudeModel,
   };

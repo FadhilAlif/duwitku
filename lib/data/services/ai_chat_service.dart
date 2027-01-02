@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:duwitku/data/services/ai_key_storage_service.dart';
@@ -102,8 +103,9 @@ class AiChatService {
     final historyJson = jsonEncode(
       history.map((m) => m.toHistoryMap()).toList(),
     );
+    final effectiveModel = AiProviderConfig.normalizeGeminiModel(model);
     final endpoint =
-        'https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent';
+        'https://generativelanguage.googleapis.com/v1beta/models/$effectiveModel:generateContent';
 
     final responseSchema = {
       'type': 'OBJECT',
@@ -151,7 +153,6 @@ class AiChatService {
             },
           ],
           'generationConfig': {
-            'temperature': _temperatureForPersona(persona),
             'responseMimeType': 'application/json',
             'responseSchema': responseSchema,
           },
@@ -159,20 +160,7 @@ class AiChatService {
       );
 
       final payload = response.data;
-      final candidates = payload?['candidates'];
-      String? rawText;
-      if (candidates is List && candidates.isNotEmpty) {
-        final firstCandidate = candidates.first;
-        if (firstCandidate is Map) {
-          final content = firstCandidate['content'];
-          if (content is Map) {
-            final parts = content['parts'];
-            if (parts is List && parts.isNotEmpty && parts.first is Map) {
-              rawText = (parts.first as Map)['text'] as String?;
-            }
-          }
-        }
-      }
+      final rawText = _extractGeminiText(payload);
 
       if (rawText == null || rawText.trim().isEmpty) {
         throw Exception(
@@ -206,6 +194,7 @@ class AiChatService {
       );
     }
 
+    final effectiveModel = AiProviderConfig.normalizeClaudeModel(model);
     final systemPrompt =
         '${_buildSystemPrompt(persona: persona, financialContext: financialContext, categories: categories, activeWallets: activeWallets)}\n\nBalas HANYA dalam JSON valid tanpa teks tambahan dengan format:\n{"reply":"...","suggested_items":[{"description":"...","amount":0,"type":"expense","category_id":null,"wallet_id":null}]}';
 
@@ -222,9 +211,8 @@ class AiChatService {
           },
         ),
         data: {
-          'model': model,
-          'max_tokens': 1024,
-          'temperature': _temperatureForPersona(persona),
+          'model': effectiveModel,
+          'max_tokens': 4096,
           'system': systemPrompt,
           'messages': messages,
         },
@@ -425,25 +413,73 @@ Daftar kategori tersedia: $categoriesJson
 Daftar dompet aktif tersedia: $walletsJson''';
   }
 
-  static double _temperatureForPersona(AiPersona persona) => switch (persona) {
-    AiPersona.assistant => 0.3,
-    AiPersona.audit => 0.2,
-    AiPersona.roast => 0.75,
-  };
+  static String? _extractGeminiText(Map<String, dynamic>? payload) {
+    final candidates = payload?['candidates'];
+    if (candidates is! List || candidates.isEmpty) return null;
+    final firstCandidate = candidates.first;
+    if (firstCandidate is! Map) return null;
+    final content = firstCandidate['content'];
+    if (content is! Map) return null;
+    final parts = content['parts'];
+    if (parts is! List || parts.isEmpty) return null;
+
+    final nonThoughtTexts = <String>[];
+    String? fallbackText;
+    for (final part in parts) {
+      if (part is! Map) continue;
+      final text = part['text'];
+      if (text is! String || text.trim().isEmpty) continue;
+      fallbackText ??= text;
+      if (part['thought'] != true) {
+        nonThoughtTexts.add(text);
+      }
+    }
+
+    if (nonThoughtTexts.isNotEmpty) {
+      return nonThoughtTexts.join('\n');
+    }
+    return fallbackText;
+  }
+
+  static String? _extractApiErrorMessage(dynamic data) {
+    if (data is Map) {
+      final error = data['error'];
+      if (error is Map) {
+        final message = error['message'];
+        if (message is String && message.trim().isNotEmpty) {
+          final clean = message.trim().replaceAll(RegExp(r'\s+'), ' ');
+          return clean.length > 160 ? '${clean.substring(0, 157)}...' : clean;
+        }
+      }
+    }
+    return null;
+  }
 
   static String _mapDioError(DioException e, {required String providerLabel}) {
     final status = e.response?.statusCode;
+    final detail = _extractApiErrorMessage(e.response?.data);
     if (status == 401 || status == 403) {
       return 'API key $providerLabel tidak valid atau tidak memiliki izin.';
+    }
+    if (status == 404) {
+      return 'Model $providerLabel tidak ditemukan (404). Pilih model lain di Pengaturan AI.${detail != null ? ' ($detail)' : ''}';
+    }
+    if (status == 400) {
+      return 'Permintaan ke $providerLabel ditolak (400).${detail != null ? ' $detail' : ''}';
     }
     if (status == 429) {
       return 'Batas kuota atau rate limit $providerLabel tercapai. Coba lagi nanti.';
     }
+    final isSocketError =
+        e.error is SocketException ||
+        (e.message?.contains('Failed host lookup') ?? false) ||
+        (e.error?.toString().contains('Failed host lookup') ?? false);
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout ||
-        e.type == DioExceptionType.connectionError) {
+        e.type == DioExceptionType.connectionError ||
+        (e.type == DioExceptionType.unknown && isSocketError)) {
       return 'Tidak dapat terhubung ke $providerLabel. Periksa koneksi internet Anda.';
     }
-    return 'Gagal memproses respons dari $providerLabel (kode ${status ?? 'jaringan'}).';
+    return 'Gagal memproses respons dari $providerLabel (kode ${status ?? 'jaringan'}).${detail != null ? ' $detail' : ''}';
   }
 }

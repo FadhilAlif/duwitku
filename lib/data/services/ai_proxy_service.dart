@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:duwitku/domain/models/ai_chat_models.dart';
 import 'package:duwitku/domain/models/receipt_item.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -91,7 +93,21 @@ class AiProxyService {
 
       throw Exception('Format respons layanan AI tidak valid.');
     } on FunctionException catch (e) {
-      throw Exception(_mapFunctionExceptionMessage(e));
+      throw Exception(mapFunctionExceptionMessage(e));
+    } on SocketException {
+      throw Exception(
+        'Tidak dapat terhubung ke server Duwitku. Periksa koneksi internet Anda.',
+      );
+    } catch (e) {
+      final rawError = e.toString();
+      if (rawError.contains('ClientException') ||
+          rawError.contains('Failed host lookup') ||
+          rawError.contains('SocketException')) {
+        throw Exception(
+          'Tidak dapat terhubung ke server Duwitku. Periksa koneksi internet Anda.',
+        );
+      }
+      rethrow;
     }
   }
 
@@ -103,13 +119,25 @@ class AiProxyService {
         .toList();
   }
 
-  String _mapFunctionExceptionMessage(FunctionException e) {
+  /// Memetakan [FunctionException] Supabase menjadi pesan ramah pengguna.
+  static String mapFunctionExceptionMessage(FunctionException e) {
     final details = e.details;
-    if (details is Map) {
-      final message = details['message'];
-      if (message is String && message.trim().isNotEmpty) {
-        return message.trim();
-      }
+    final detailsCode = details is Map ? details['code']?.toString() : null;
+    final detailsMessage = details is Map
+        ? details['message']?.toString().trim()
+        : null;
+
+    if (e.status == 404 ||
+        detailsCode == 'NOT_FOUND' ||
+        (detailsMessage != null &&
+            detailsMessage.toLowerCase().contains(
+              'requested function was not found',
+            ))) {
+      return 'Edge Function AI belum di-deploy di server Supabase. Deploy fungsi di Supabase atau aktifkan mode BYOK di Pengaturan AI.';
+    }
+
+    if (detailsMessage != null && detailsMessage.isNotEmpty) {
+      return detailsMessage;
     }
 
     if (e.status == 401) {

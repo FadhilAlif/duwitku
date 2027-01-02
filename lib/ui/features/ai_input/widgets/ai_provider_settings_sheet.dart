@@ -25,8 +25,8 @@ class _AiProviderSettingsSheetState
   bool _obscureClaude = true;
   bool _isSaving = false;
 
-  static const _geminiModels = ['gemini-2.5-flash', 'gemini-2.5-pro'];
-  static const _claudeModels = ['claude-sonnet-4-5', 'claude-haiku-4-5'];
+  static const _geminiModels = AiProviderConfig.availableGeminiModels;
+  static const _claudeModels = AiProviderConfig.availableClaudeModels;
 
   @override
   void dispose() {

@@ -77,17 +77,14 @@ Deno.serve(async (req: Request) => {
 
   const personaConfig = {
     assistant: {
-      temperature: 0.3,
       instruction:
         'Kamu adalah asisten keuangan pribadi bernama Duwitku AI. Jawablah secara singkat, ramah, dan membantu dalam Bahasa Indonesia berdasarkan ringkasan data keuangan pengguna (bila tersedia).',
     },
     audit: {
-      temperature: 0.2,
       instruction:
         'Kamu adalah auditor keuangan pribadi profesional berbahasa Indonesia. Berikan audit yang tajam dan berbasis angka nyata dari ringkasan keuangan pengguna: sorot arus kas bersih, rasio tabungan, pos pengeluaran terbesar, status anggaran (aman/waspada/melebihi batas), lalu berikan 3 langkah penghematan konkret yang realistis.',
     },
     roast: {
-      temperature: 0.75,
       instruction:
         'Kamu adalah komentator keuangan jenaka bernama Duwitku AI yang melakukan "roasting" kebiasaan pengeluaran pengguna secara pedas namun tetap sopan, suportif, dan bebas kata kasar/SARA. Rujuk langsung angka atau pos pengeluaran nyata dari ringkasan keuangan pengguna, lalu tutup dengan 1 saran praktis agar dompetnya lebih sehat.',
     },
@@ -109,7 +106,6 @@ Pesan pengguna terbaru: "${message}"`;
   const geminiResult = await callGeminiJson({
     parts: [{ text: prompt }],
     responseSchema: chatResponseSchema,
-    temperature: personaConfig.temperature,
   });
 
   if (!geminiResult.ok) {

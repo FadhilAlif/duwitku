@@ -46,12 +46,22 @@ class AiProviderConfigNotifier extends AsyncNotifier<AiProviderConfig> {
     final geminiKey = await storage.readGeminiKey();
     final claudeKey = await storage.readClaudeKey();
 
+    final storedGemini = prefs?.getAiGeminiModel();
+    final storedClaude = prefs?.getAiClaudeModel();
+    final geminiModel = AiProviderConfig.normalizeGeminiModel(storedGemini);
+    final claudeModel = AiProviderConfig.normalizeClaudeModel(storedClaude);
+
+    if (storedGemini != null && storedGemini != geminiModel) {
+      await prefs?.setAiGeminiModel(geminiModel);
+    }
+    if (storedClaude != null && storedClaude != claudeModel) {
+      await prefs?.setAiClaudeModel(claudeModel);
+    }
+
     return AiProviderConfig(
       provider: prefs?.getAiProviderType() ?? AiProviderType.duwitkuServer,
-      geminiModel:
-          prefs?.getAiGeminiModel() ?? AiProviderConfig.defaultGeminiModel,
-      claudeModel:
-          prefs?.getAiClaudeModel() ?? AiProviderConfig.defaultClaudeModel,
+      geminiModel: geminiModel,
+      claudeModel: claudeModel,
       hasGeminiKey: geminiKey != null && geminiKey.isNotEmpty,
       hasClaudeKey: claudeKey != null && claudeKey.isNotEmpty,
     );
@@ -78,7 +88,7 @@ class AiProviderConfigNotifier extends AsyncNotifier<AiProviderConfig> {
     }
 
     final nextModel = (model != null && model.trim().isNotEmpty)
-        ? model.trim()
+        ? AiProviderConfig.normalizeGeminiModel(model)
         : current.geminiModel;
     if (model != null && model.trim().isNotEmpty) {
       await prefs?.setAiGeminiModel(nextModel);
@@ -112,7 +122,7 @@ class AiProviderConfigNotifier extends AsyncNotifier<AiProviderConfig> {
     }
 
     final nextModel = (model != null && model.trim().isNotEmpty)
-        ? model.trim()
+        ? AiProviderConfig.normalizeClaudeModel(model)
         : current.claudeModel;
     if (model != null && model.trim().isNotEmpty) {
       await prefs?.setAiClaudeModel(nextModel);

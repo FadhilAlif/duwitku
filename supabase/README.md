@@ -82,8 +82,8 @@ supabase link --project-ref <YOUR_PROJECT_REF>
 # 2. Simpan API key Gemini sebagai secret di server (JANGAN masukkan ke .env client)
 supabase secrets set GEMINI_API_KEY=<YOUR_GEMINI_API_KEY>
 
-# Opsional: override model default (default: gemini-2.5-flash)
-# supabase secrets set GEMINI_MODEL=gemini-2.5-flash
+# Opsional: override model default (default: gemini-3.5-flash-lite)
+# supabase secrets set GEMINI_MODEL=gemini-3.5-flash-lite
 
 # 3. Deploy ketiga Edge Functions
 supabase functions deploy analyze-receipt

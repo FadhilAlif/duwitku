@@ -143,6 +143,7 @@ class AiByokKeySection extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
             children: [
               for (final model in models)
                 ChoiceChip(
