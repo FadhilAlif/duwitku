@@ -69,7 +69,11 @@ class FlutterLocalNotificationService implements NotificationSchedulerClient {
       } catch (_) {
         // Fallback aman ke WIB bila API timezone platform tidak mengembalikan nilai.
       }
-      tz.setLocalLocation(tz.getLocation(timezoneName));
+      try {
+        tz.setLocalLocation(tz.getLocation(timezoneName));
+      } catch (_) {
+        tz.setLocalLocation(tz.getLocation('Asia/Jakarta'));
+      }
 
       const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
       const darwinInit = DarwinInitializationSettings(

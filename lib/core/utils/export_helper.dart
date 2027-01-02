@@ -130,11 +130,11 @@ class ExportHelper {
               children: [
                 pw.Text(
                   'Duwitku Laporan Transaksi',
-                  style: pw.TextStyle(fontSize: 8, color: subtleText),
+                  style: const pw.TextStyle(fontSize: 8, color: subtleText),
                 ),
                 pw.Text(
                   'Halaman ${context.pageNumber} dari ${context.pagesCount}',
-                  style: pw.TextStyle(fontSize: 8, color: subtleText),
+                  style: const pw.TextStyle(fontSize: 8, color: subtleText),
                 ),
               ],
             ),

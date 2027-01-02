@@ -61,6 +61,16 @@ class _AiProviderSettingsSheetState
           backgroundColor: context.duwitkuColors.income,
         ),
       );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Gagal menyimpan API key ${isGemini ? 'Gemini' : 'Claude'}: $e',
+          ),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -84,6 +94,16 @@ class _AiProviderSettingsSheetState
           ),
         ),
       );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Gagal menghapus API key ${isGemini ? 'Gemini' : 'Claude'}: $e',
+          ),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -98,129 +118,132 @@ class _AiProviderSettingsSheetState
         const AiProviderConfig();
     final includeContext = ref.watch(aiChatProvider).includeFinancialContext;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.xl,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Pengaturan Provider AI',
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Gunakan cloud Duwitku atau kunci API pribadi Anda (BYOK).',
-            style: AppTypography.caption(context, color: colors.subtleText),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          for (final type in AiProviderType.values)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: AiProviderOptionTile(
-                type: type,
-                selected: config.provider == type,
-                isReady: switch (type) {
-                  AiProviderType.duwitkuServer => true,
-                  AiProviderType.byokGemini => config.hasGeminiKey,
-                  AiProviderType.byokClaude => config.hasClaudeKey,
-                },
-                onTap: () => ref
-                    .read(aiProviderConfigProvider.notifier)
-                    .selectProvider(type),
-              ),
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.xl,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Pengaturan Provider AI',
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
-          if (config.provider == AiProviderType.byokGemini) ...[
-            const SizedBox(height: AppSpacing.sm),
-            AiByokKeySection(
-              title: 'Konfigurasi Gemini (BYOK)',
-              keyFieldKey: const ValueKey('byok_gemini_key_field'),
-              saveButtonKey: const ValueKey('byok_gemini_save_button'),
-              hintText: 'Tempel API key Google AI Studio',
-              controller: _geminiKeyController,
-              obscure: _obscureGemini,
-              hasStoredKey: config.hasGeminiKey,
-              isSaving: _isSaving,
-              models: _geminiModels,
-              selectedModel: config.geminiModel,
-              onToggleObscure: () =>
-                  setState(() => _obscureGemini = !_obscureGemini),
-              onModelSelected: (m) => ref
-                  .read(aiProviderConfigProvider.notifier)
-                  .saveGeminiSettings(model: m),
-              onSave: () => _saveKey(isGemini: true),
-              onDelete: () => _deleteKey(isGemini: true),
-            ),
-          ],
-          if (config.provider == AiProviderType.byokClaude) ...[
-            const SizedBox(height: AppSpacing.sm),
-            AiByokKeySection(
-              title: 'Konfigurasi Claude (BYOK)',
-              keyFieldKey: const ValueKey('byok_claude_key_field'),
-              saveButtonKey: const ValueKey('byok_claude_save_button'),
-              hintText: 'Tempel API key Anthropic Console',
-              controller: _claudeKeyController,
-              obscure: _obscureClaude,
-              hasStoredKey: config.hasClaudeKey,
-              isSaving: _isSaving,
-              models: _claudeModels,
-              selectedModel: config.claudeModel,
-              onToggleObscure: () =>
-                  setState(() => _obscureClaude = !_obscureClaude),
-              onModelSelected: (m) => ref
-                  .read(aiProviderConfigProvider.notifier)
-                  .saveClaudeSettings(model: m),
-              onSave: () => _saveKey(isGemini: false),
-              onDelete: () => _deleteKey(isGemini: false),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.sm),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              'Sertakan Ringkasan Keuangan Saya',
-              style: AppTypography.cardTitle(context),
-            ),
-            subtitle: Text(
-              'Kirim total aset, arus kas, anggaran & 15 transaksi terbaru (tanpa email/no. WA).',
+            const SizedBox(height: 4),
+            Text(
+              'Gunakan cloud Duwitku atau kunci API pribadi Anda (BYOK).',
               style: AppTypography.caption(context, color: colors.subtleText),
             ),
-            value: includeContext,
-            onChanged: (value) => ref
-                .read(aiChatProvider.notifier)
-                .setIncludeFinancialContext(value),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            const SizedBox(height: AppSpacing.md),
+            for (final type in AiProviderType.values)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: AiProviderOptionTile(
+                  type: type,
+                  selected: config.provider == type,
+                  isReady: switch (type) {
+                    AiProviderType.duwitkuServer => true,
+                    AiProviderType.byokGemini => config.hasGeminiKey,
+                    AiProviderType.byokClaude => config.hasClaudeKey,
+                  },
+                  onTap: () => ref
+                      .read(aiProviderConfigProvider.notifier)
+                      .selectProvider(type),
+                ),
+              ),
+            if (config.provider == AiProviderType.byokGemini) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AiByokKeySection(
+                title: 'Konfigurasi Gemini (BYOK)',
+                keyFieldKey: const ValueKey('byok_gemini_key_field'),
+                saveButtonKey: const ValueKey('byok_gemini_save_button'),
+                hintText: 'Tempel API key Google AI Studio',
+                controller: _geminiKeyController,
+                obscure: _obscureGemini,
+                hasStoredKey: config.hasGeminiKey,
+                isSaving: _isSaving,
+                models: _geminiModels,
+                selectedModel: config.geminiModel,
+                onToggleObscure: () =>
+                    setState(() => _obscureGemini = !_obscureGemini),
+                onModelSelected: (m) => ref
+                    .read(aiProviderConfigProvider.notifier)
+                    .saveGeminiSettings(model: m),
+                onSave: () => _saveKey(isGemini: true),
+                onDelete: () => _deleteKey(isGemini: true),
+              ),
+            ],
+            if (config.provider == AiProviderType.byokClaude) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AiByokKeySection(
+                title: 'Konfigurasi Claude (BYOK)',
+                keyFieldKey: const ValueKey('byok_claude_key_field'),
+                saveButtonKey: const ValueKey('byok_claude_save_button'),
+                hintText: 'Tempel API key Anthropic Console',
+                controller: _claudeKeyController,
+                obscure: _obscureClaude,
+                hasStoredKey: config.hasClaudeKey,
+                isSaving: _isSaving,
+                models: _claudeModels,
+                selectedModel: config.claudeModel,
+                onToggleObscure: () =>
+                    setState(() => _obscureClaude = !_obscureClaude),
+                onModelSelected: (m) => ref
+                    .read(aiProviderConfigProvider.notifier)
+                    .saveClaudeSettings(model: m),
+                onSave: () => _saveKey(isGemini: false),
+                onDelete: () => _deleteKey(isGemini: false),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.sm),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                'Sertakan Ringkasan Keuangan Saya',
+                style: AppTypography.cardTitle(context),
+              ),
+              subtitle: Text(
+                'Kirim total aset, arus kas, anggaran & 15 transaksi terbaru (tanpa email/no. WA).',
+                style: AppTypography.caption(context, color: colors.subtleText),
+              ),
+              value: includeContext,
+              onChanged: (value) => ref
+                  .read(aiChatProvider.notifier)
+                  .setIncludeFinancialContext(value),
             ),
-            child: Row(
-              children: [
-                Icon(Icons.lock_outline_rounded, color: colorScheme.primary),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    'API key BYOK dienkripsi di perangkat (Keystore/Keychain) dan tidak pernah dikirim ke server Duwitku.',
-                    style: AppTypography.caption(
-                      context,
-                      color: colorScheme.onSurface,
+            const SizedBox(height: AppSpacing.xs),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.lock_outline_rounded, color: colorScheme.primary),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      'API key BYOK dienkripsi di perangkat (Keystore/Keychain) dan tidak pernah dikirim ke server Duwitku.',
+                      style: AppTypography.caption(
+                        context,
+                        color: colorScheme.onSurface,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

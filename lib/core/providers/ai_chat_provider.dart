@@ -84,6 +84,7 @@ class AiProviderConfigNotifier extends AsyncNotifier<AiProviderConfig> {
       await prefs?.setAiGeminiModel(nextModel);
     }
 
+    if (!ref.mounted) return;
     state = AsyncData(
       current.copyWith(geminiModel: nextModel, hasGeminiKey: hasKey),
     );
@@ -91,6 +92,7 @@ class AiProviderConfigNotifier extends AsyncNotifier<AiProviderConfig> {
 
   Future<void> clearGeminiKey() async {
     await ref.read(aiKeyStorageProvider).deleteGeminiKey();
+    if (!ref.mounted) return;
     final current = state.asData?.value ?? const AiProviderConfig();
     state = AsyncData(current.copyWith(hasGeminiKey: false));
   }
@@ -116,6 +118,7 @@ class AiProviderConfigNotifier extends AsyncNotifier<AiProviderConfig> {
       await prefs?.setAiClaudeModel(nextModel);
     }
 
+    if (!ref.mounted) return;
     state = AsyncData(
       current.copyWith(claudeModel: nextModel, hasClaudeKey: hasKey),
     );
@@ -123,6 +126,7 @@ class AiProviderConfigNotifier extends AsyncNotifier<AiProviderConfig> {
 
   Future<void> clearClaudeKey() async {
     await ref.read(aiKeyStorageProvider).deleteClaudeKey();
+    if (!ref.mounted) return;
     final current = state.asData?.value ?? const AiProviderConfig();
     state = AsyncData(current.copyWith(hasClaudeKey: false));
   }
@@ -164,13 +168,15 @@ class AiChatState {
 }
 
 /// Notifier percakapan AI dengan reset otomatis saat ganti akun (`BR-16`)
-/// serta guard anti double-submit (`BR-11`).
+/// serta guard anti double-submit (`BR-11`) & race condition async.
 class AiChatNotifier extends Notifier<AiChatState> {
   static const _uuid = Uuid();
+  int _generation = 0;
 
   @override
   AiChatState build() {
     ref.watch(currentUserIdProvider);
+    _generation = 0;
     return const AiChatState();
   }
 
@@ -184,6 +190,7 @@ class AiChatNotifier extends Notifier<AiChatState> {
   }
 
   void clearConversation() {
+    _generation++;
     state = state.copyWith(messages: const [], isSending: false);
   }
 
@@ -198,6 +205,7 @@ class AiChatNotifier extends Notifier<AiChatState> {
     final trimmed = rawText.trim();
     if (state.isSending || trimmed.isEmpty) return; // BR-11
 
+    final generation = _generation;
     final activePersona = state.persona;
     final historyBefore = state.messages;
     final userMessage = AiChatMessage(
@@ -215,6 +223,8 @@ class AiChatNotifier extends Notifier<AiChatState> {
 
     try {
       final config = await ref.read(aiProviderConfigProvider.future);
+      if (!ref.mounted || generation != _generation) return;
+
       final activeWallets = wallets.where((w) => w.isActive).toList();
       final contextText = state.includeFinancialContext
           ? FinancialContextBuilder.buildContext(
@@ -237,6 +247,7 @@ class AiChatNotifier extends Notifier<AiChatState> {
             categories: categories,
             activeWallets: activeWallets,
           );
+      if (!ref.mounted || generation != _generation) return;
 
       final assistantMessage = AiChatMessage(
         id: _uuid.v4(),
@@ -252,6 +263,8 @@ class AiChatNotifier extends Notifier<AiChatState> {
         isSending: false,
       );
     } catch (e) {
+      if (!ref.mounted || generation != _generation) return;
+
       final cleanError = e.toString().replaceFirst('Exception: ', '').trim();
       final errorMessage = AiChatMessage(
         id: _uuid.v4(),

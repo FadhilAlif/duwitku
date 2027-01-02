@@ -147,5 +147,37 @@ Tanggal,Kategori,Deskripsi,Tipe,Jumlah
       expect(txs[0].sourceType, SourceType.app);
       expect(txs[0].userId, 'user-1');
     });
+
+    test(
+      'parses multi-comma thousands and explicit + / - signs without Tipe column',
+      () {
+        expect(
+          CsvTransactionImporter.parseAmount('1,500,000')?.value,
+          1500000.0,
+        );
+
+        const quotedCsv = '''
+Tanggal,Deskripsi,Jumlah
+2026-12-01,Bonus,"+5,000,000"
+2026-12-02,Kopi,"-25,000"
+2026-12-03,Makan,25000.0
+''';
+        final quoted = CsvTransactionImporter.parseCsv(
+          rawContent: quotedCsv,
+          categories: categories,
+          activeWallets: wallets,
+          defaultWalletId: 'w-bca',
+        );
+
+        expect(quoted.errors, isEmpty);
+        expect(quoted.validItems, hasLength(3));
+        expect(quoted.validItems[0].amount, 5000000.0);
+        expect(quoted.validItems[0].type, TransactionType.income);
+        expect(quoted.validItems[1].amount, 25000.0);
+        expect(quoted.validItems[1].type, TransactionType.expense);
+        expect(quoted.validItems[2].amount, 25000.0);
+        expect(quoted.validItems[2].type, TransactionType.expense);
+      },
+    );
   });
 }

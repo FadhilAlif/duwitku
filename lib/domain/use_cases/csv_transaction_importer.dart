@@ -276,7 +276,11 @@ class CsvTransactionImporter {
       }
 
       final rawType = cellAt(mapping.typeIndex);
-      final type = parseType(rawType, isNegative: amountInfo.isNegative);
+      final type = parseType(
+        rawType,
+        isNegative: amountInfo.isNegative,
+        isExplicitPositive: amountInfo.isExplicitPositive,
+      );
 
       final rawCategory = cellAt(mapping.categoryIndex);
       final matchedCategory = _resolveCategory(
@@ -398,11 +402,13 @@ class CsvTransactionImporter {
     return null;
   }
 
-  static ({double value, bool isNegative})? parseAmount(String raw) {
+  static ({double value, bool isNegative, bool isExplicitPositive})?
+  parseAmount(String raw) {
     var text = raw.trim();
     if (text.isEmpty) return null;
 
     var isNegative = false;
+    var isExplicitPositive = false;
     if (text.startsWith('(') && text.endsWith(')')) {
       isNegative = true;
       text = text.substring(1, text.length - 1).trim();
@@ -411,6 +417,7 @@ class CsvTransactionImporter {
       isNegative = true;
       text = text.substring(1).trim();
     } else if (text.startsWith('+')) {
+      isExplicitPositive = true;
       text = text.substring(1).trim();
     }
 
@@ -430,7 +437,8 @@ class CsvTransactionImporter {
       }
     } else if (lastComma != -1) {
       final decimals = text.length - lastComma - 1;
-      normalized = decimals == 3 && text.indexOf(',') == lastComma
+      final commaCount = ','.allMatches(text).length;
+      normalized = (commaCount > 1 || decimals == 3)
           ? text.replaceAll(',', '')
           : text.replaceAll(',', '.');
     } else if (lastDot != -1) {
@@ -445,10 +453,18 @@ class CsvTransactionImporter {
 
     final parsed = double.tryParse(normalized);
     if (parsed == null) return null;
-    return (value: parsed.abs(), isNegative: isNegative);
+    return (
+      value: parsed.abs(),
+      isNegative: isNegative,
+      isExplicitPositive: isExplicitPositive,
+    );
   }
 
-  static TransactionType parseType(String raw, {required bool isNegative}) {
+  static TransactionType parseType(
+    String raw, {
+    required bool isNegative,
+    bool isExplicitPositive = false,
+  }) {
     final lower = raw.trim().toLowerCase();
     if (lower.isNotEmpty) {
       if (const [
@@ -473,7 +489,8 @@ class CsvTransactionImporter {
         return TransactionType.expense;
       }
     }
-    return isNegative ? TransactionType.expense : TransactionType.expense;
+    if (isExplicitPositive && !isNegative) return TransactionType.income;
+    return TransactionType.expense;
   }
 
   static Category? _resolveCategory({

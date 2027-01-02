@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
+import 'package:duwitku/core/providers/ai_chat_provider.dart';
+import 'package:duwitku/core/providers/auth_provider.dart';
 import 'package:duwitku/data/services/ai_chat_service.dart';
 import 'package:duwitku/data/services/ai_key_storage_service.dart';
 import 'package:duwitku/data/services/ai_proxy_service.dart';
 import 'package:duwitku/domain/models/ai_chat_models.dart';
+import 'package:duwitku/domain/models/budget.dart';
 import 'package:duwitku/domain/models/category.dart';
 import 'package:duwitku/domain/models/receipt_item.dart';
 import 'package:duwitku/domain/models/transaction.dart';
 import 'package:duwitku/domain/models/wallet.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -293,5 +299,61 @@ void main() {
         throwsA(predicate((e) => e.toString().contains('tidak valid'))),
       );
     });
+  });
+
+  group('AiChatNotifier race guard', () {
+    test(
+      'discards stale reply when clearConversation is called in-flight',
+      () async {
+        final completer = Completer<AiChatReply>();
+        final proxy = _MockAiProxyService();
+        when(
+          () => proxy.sendChat(
+            message: any(named: 'message'),
+            history: any(named: 'history'),
+            persona: any(named: 'persona'),
+            financialContext: any(named: 'financialContext'),
+          ),
+        ).thenAnswer((_) => completer.future);
+
+        final container = ProviderContainer(
+          overrides: [
+            currentUserIdProvider.overrideWithValue('user-1'),
+            aiKeyStorageProvider.overrideWithValue(InMemoryAiKeyStorage()),
+            aiChatServiceProvider.overrideWithValue(
+              AiChatService(
+                aiProxyService: proxy,
+                keyStorage: InMemoryAiKeyStorage(),
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final notifier = container.read(aiChatProvider.notifier);
+        final sendFuture = notifier.sendMessage(
+          'Halo AI',
+          wallets: wallets,
+          monthTransactions: const <Transaction>[],
+          recentTransactions: const <Transaction>[],
+          budgets: const <Budget>[],
+          categories: categories,
+        );
+
+        // Clear conversation before AI finishes responding.
+        await Future<void>.delayed(Duration.zero);
+        expect(container.read(aiChatProvider).isSending, isTrue);
+        notifier.clearConversation();
+        expect(container.read(aiChatProvider).messages, isEmpty);
+        expect(container.read(aiChatProvider).isSending, isFalse);
+
+        // Complete stale future and confirm nothing is appended.
+        completer.complete(const AiChatReply(reply: 'Balasan lama'));
+        await sendFuture;
+
+        expect(container.read(aiChatProvider).messages, isEmpty);
+        expect(container.read(aiChatProvider).isSending, isFalse);
+      },
+    );
   });
 }

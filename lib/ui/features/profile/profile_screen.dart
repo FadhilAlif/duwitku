@@ -195,6 +195,12 @@ class ProfileScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   ProfileMenuItem(
+                    icon: Icons.auto_awesome_outlined,
+                    title: 'Asisten & Audit AI',
+                    subtitle: 'Chat, audit, roasting & atur BYOK Gemini/Claude',
+                    onTap: () => context.push('/chat_prompt'),
+                  ),
+                  ProfileMenuItem(
                     icon: Icons.notifications_outlined,
                     title: 'Pengingat & Notifikasi',
                     subtitle: 'Atur jadwal pengingat catatan harian',
