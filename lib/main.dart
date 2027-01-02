@@ -1,5 +1,10 @@
+import 'dart:async';
+
+import 'package:duwitku/core/providers/notification_provider.dart';
 import 'package:duwitku/core/providers/prefs_provider.dart';
 import 'package:duwitku/core/router/app_router.dart';
+import 'package:duwitku/data/services/local_prefs_service.dart';
+import 'package:duwitku/data/services/notification_service.dart';
 import 'package:duwitku/ui/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -19,9 +24,23 @@ void main() async {
   await initializeDateFormatting('id_ID', null);
   final prefs = await SharedPreferences.getInstance();
 
+  final notificationService = FlutterLocalNotificationService();
+  try {
+    await notificationService.initialize();
+    final savedSchedules = LocalPrefsService(prefs).getNotificationSchedules();
+    if (savedSchedules.isNotEmpty) {
+      unawaited(notificationService.syncAllSchedules(savedSchedules));
+    }
+  } catch (e) {
+    debugPrint('Notification startup skipped: $e');
+  }
+
   runApp(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        notificationServiceProvider.overrideWithValue(notificationService),
+      ],
       child: const MainApp(),
     ),
   );

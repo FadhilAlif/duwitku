@@ -192,20 +192,22 @@ class ProfileScreen extends ConsumerWidget {
             const ProfileSectionHeader(title: 'Lainnya'),
             DuwitkuCard(
               padding: EdgeInsets.zero,
-              child: ProfileMenuItem(
-                icon: Icons.notifications_outlined,
-                title: 'Pengingat & Notifikasi',
-                subtitle: 'Atur jadwal pengingat catatan harian',
-                showDivider: false,
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Penjadwalan pengingat kustom akan hadir di pembaruan berikutnya.',
-                      ),
-                    ),
-                  );
-                },
+              child: Column(
+                children: [
+                  ProfileMenuItem(
+                    icon: Icons.notifications_outlined,
+                    title: 'Pengingat & Notifikasi',
+                    subtitle: 'Atur jadwal pengingat catatan harian',
+                    onTap: () => context.push('/notifications'),
+                  ),
+                  ProfileMenuItem(
+                    icon: Icons.upload_file_rounded,
+                    title: 'Import Transaksi CSV',
+                    subtitle: 'Pindahkan riwayat dari file CSV eksternal',
+                    showDivider: false,
+                    onTap: () => context.push('/import_csv'),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: AppSpacing.xl),

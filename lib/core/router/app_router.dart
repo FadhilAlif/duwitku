@@ -18,8 +18,10 @@ import 'package:duwitku/ui/features/finance_hub/finance_hub_screen.dart';
 import 'package:duwitku/ui/features/home/home_screen.dart';
 import 'package:duwitku/ui/features/profile/edit_profile_screen.dart';
 import 'package:duwitku/ui/features/profile/manage_categories_screen.dart';
+import 'package:duwitku/ui/features/profile/notification_scheduler_screen.dart';
 import 'package:duwitku/ui/features/profile/profile_screen.dart';
 import 'package:duwitku/ui/features/shell/main_shell_screen.dart';
+import 'package:duwitku/ui/features/transactions/import_csv_screen.dart';
 import 'package:duwitku/ui/features/transactions/transaction_form_screen.dart';
 import 'package:duwitku/ui/features/transactions/transaction_screen.dart';
 import 'package:duwitku/ui/features/wallet/add_edit_wallet_group_screen.dart';
@@ -205,6 +207,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           final group = state.extra as WalletGroup?;
           return AddEditWalletGroupScreen(group: group);
         },
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationSchedulerScreen(),
+      ),
+      GoRoute(
+        path: '/import_csv',
+        builder: (context, state) => const ImportCsvScreen(),
       ),
       GoRoute(
         path: '/analytics',

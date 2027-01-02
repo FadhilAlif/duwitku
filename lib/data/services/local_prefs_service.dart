@@ -1,7 +1,8 @@
+import 'package:duwitku/domain/models/notification_schedule.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Layanan persistensi preferensi lokal (tema & toggle privasi saldo).
+/// Layanan persistensi preferensi lokal (tema, toggle privasi saldo, & jadwal pengingat).
 class LocalPrefsService {
   LocalPrefsService(this._prefs);
 
@@ -9,6 +10,8 @@ class LocalPrefsService {
   static const String balanceVisibleKey = 'duwitku.balance_visible';
   static const String walletBalanceVisibleKey =
       'duwitku.wallet_balance_visible';
+  static const String notificationSchedulesKey =
+      'duwitku.notification_schedules';
 
   final SharedPreferences _prefs;
 
@@ -34,4 +37,16 @@ class LocalPrefsService {
 
   Future<void> setWalletBalanceVisible(bool value) =>
       _prefs.setBool(walletBalanceVisibleKey, value);
+
+  List<NotificationSchedule> getNotificationSchedules() {
+    final raw = _prefs.getString(notificationSchedulesKey);
+    if (raw == null || raw.isEmpty) return const [];
+    return NotificationSchedule.decodeList(raw);
+  }
+
+  Future<void> setNotificationSchedules(List<NotificationSchedule> schedules) =>
+      _prefs.setString(
+        notificationSchedulesKey,
+        NotificationSchedule.encodeList(schedules),
+      );
 }

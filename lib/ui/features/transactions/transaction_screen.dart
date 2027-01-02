@@ -15,6 +15,7 @@ import 'package:duwitku/ui/features/transactions/widgets/transaction_quick_filte
 import 'package:duwitku/ui/features/transactions/widgets/transaction_summary_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:grouped_list/grouped_list.dart';
 import 'package:intl/intl.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -101,6 +102,12 @@ class TransactionScreen extends ConsumerWidget {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
+          IconButton(
+            key: const ValueKey('transactions_import_csv_button'),
+            tooltip: 'Import CSV',
+            icon: const Icon(Icons.upload_file_rounded),
+            onPressed: () => context.push('/import_csv'),
+          ),
           if (!isLoading && visibleTransactions.isNotEmpty)
             _ExportButton(
               transactions: visibleTransactions,
